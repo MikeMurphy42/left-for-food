@@ -308,7 +308,7 @@ function runPart(k, i, p, L, mm, A, dt) {
       break;
     }
     case 'aura': {
-      const tk = p.tick || .25; if (!cdOK(key, tk)) break; fx({k: 'ring', x: P.x, y: P.y, r0: rr - 6, r1: rr + 4, d: .3, col: hexA(A.c, .5), w: 3});
+      window.AURA_NOW = Math.max(window.AURA_NOW || 0, rr); const tk = p.tick || .25; if (!cdOK(key, tk)) break; fx({k: 'ring', x: P.x, y: P.y, r0: rr - 6, r1: rr + 4, d: .3, col: hexA(A.c, .5), w: 3});
       for (const z of Zs) if (!z.dead && (z.x - P.x) ** 2 + (z.y - P.y) ** 2 < rr * rr) { hitZ(z, p.dps * tk * mm * ls, p.st, 0, 0, true); if (p.curse) curseZ(z, p.curse, mm, L); if (p.heal) healP(p.heal * tk); }
       if (Math.random() < .4) fx({k: 'glow', x: P.x, y: P.y - 20, s: rr * 2, d: .3, col: hexA(A.c, 1)});
       break;

@@ -41,3 +41,7 @@ Different maps/game modes, merging merged fusions, story/quest artwork, more que
 
 ## Waves + shop (v0.9.13)
 waves.js wraps newRun/update/gameOver/toMenu. G.wave, G.waveT, G.waveDur, G.waveEnding, G.spent. Shop = state 'shop' (div#shop). Offers use ARTS (artifacts) + cardPool() ability cards. Art direction going forward: Brotato (round, thick outlines, flat bright colors, cartoony VFX); player becomes a limbless round assassin with floating modular knives.
+
+
+## Assassin player (v0.9.15)
+assassin.js replaces drawPlayer (juice.js wraps it for squash/stretch). Knife state in K (orbit, list, slashes); G.kn knife count, G.kdmg damage mult, G.kspd attack speed mult. Pieces: art/asn/*.webp cut from the Gemini sheet (magenta key). Next: more knife types, 4-way knife swing variants, hurt/death polish, cartoony VFX pass, closed arena.

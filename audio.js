@@ -203,6 +203,7 @@ function sfx(kind, vol = 1) {
     case 'boom': noise(.9, .9, 900); tone('sine', 110, 24, .8, 1); tone('sine', 66, 22, 1, .7); tone('triangle', 400, 60, .35, .3); noise(.15, .5, 5000); break;
     case 'pickup': tone('sine', 988, 1319, .09, .2); tone('sine', 1319, 1976, .16, .16); tone('sine', 2637, 2637, .22, .05); break;
     case 'gold': tone('square', 1100, 1500, .06, .12); break;
+    case 'slash': noise(.14, .5, 1800); tone('triangle', 420, 160, .12, .2); tone('sine', 200, 90, .1, .25); break;
     case 'zap': noise(.09, .35, 7000); tone('sawtooth', 2400, 200, .1, .12); tone('sine', 1800, 300, .13, .18); break;
     case 'beep': tone('square', 1500, 1500, .07, .15); break;
     case 'hurt': tone('sawtooth', 220, 80, .15, .3); break;
