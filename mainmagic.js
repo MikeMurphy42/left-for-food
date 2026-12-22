@@ -1,0 +1,171 @@
+'use strict';
+// MAIN MAGIC: permanent weapon slots (bolt, voltage, lightning, fireball, implosion, explosion).
+// The equipped one auto-casts when its own cooldown is ready. Tap MAGIC (or Q/E) to swap to the next one you own;
+// a swap to a ready weapon fires it at once, so cycling weapons = faster casting. Unlock + level them in the shop (MAIN tab).
+(function () {
+  const W = {
+    bolt: {nm: 'Magic Bolt', cd: .55, dmg: 14, col: '#c9a0ff', ic: 'i_orbit_spears', price: 0, ds: 'Fast glowing bolt at the nearest zombie. Lv3 and Lv5 add a bolt.'},
+    voltage: {nm: 'Voltage', cd: 2.2, dmg: 34, col: '#7be8ff', ic: 'i_lightning', price: 150, ds: 'A piercing laser beam that cuts through every zombie in a line.'},
+    lightning: {nm: 'Lightning', cd: 1.3, dmg: 26, col: '#ffe96b', ic: 'i_perk_speed', price: 200, ds: 'Chain lightning that jumps from zombie to zombie.'},
+    fireball: {nm: 'Fireball', cd: 1.9, dmg: 40, col: '#ff8a3d', ic: 'i_pipe_bomb', price: 250, ds: 'A slow fireball that explodes and sets zombies on fire.'},
+    implosion: {nm: 'Implosion', cd: 4.6, dmg: 8, col: '#a35bff', ic: 'i_perk_magnet', price: 350, ds: 'A black vortex that drags zombies into a pile. Follow it with Explosion!'},
+    explosion: {nm: 'Explosion', cd: 3.4, dmg: 70, col: '#ff5a3a', ic: 'i_perk_damage', price: 350, ds: 'A huge blast on the thickest crowd. 50% stronger right after an Implosion.'},
+  };
+  const ORDER = ['bolt', 'voltage', 'lightning', 'fireball', 'implosion', 'explosion'];
+  window.MAINMAGIC = W;
+  if (!save.mw) save.mw = {bolt: 1}; if (!save.mw.bolt) save.mw.bolt = 1;
+  const lvl = k => save.mw[k] || 0, own = () => ORDER.filter(k => lvl(k) > 0);
+  const dmgOf = k => W[k].dmg * (1 + .25 * (lvl(k) - 1)) * (P.dmgM || 1) * (1 + .1 * (save.PK ? save.PK.magic || 0 : 0));
+  const cdOf = k => W[k].cd * (1 - .03 * Math.min(4, lvl(k) - 1)) * (1 - .02 * (save.PK ? save.PK.cd || 0 : 0));
+  let cur = ORDER.includes(save.mwCur) && lvl(save.mwCur) ? save.mwCur : 'bolt';
+  let cds = {}, lock = 0, shots = [], beams = [], vort = [], lastImplo = -9, tmr = {};
+  const live = () => Zs.filter(z => !z.dead && Math.abs(z.x - P.x) < 640 && Math.abs(z.y - P.y) < 400);
+  const org = () => ({x: P.x, y: P.y - 46});
+  function nearest(zs) { let b = null, bd = 1e12; for (const z of zs) { const d = (z.x - P.x) ** 2 + (z.y - P.y) ** 2; if (d < bd) { bd = d; b = z; } } return b; }
+  function densest(zs, r) { let b = null, bn = -1; for (const z of zs) { let n = 0; for (const o of zs) if ((o.x - z.x) ** 2 + (o.y - z.y) ** 2 < r * r) n++; if (n > bn) { bn = n; b = z; } } return b; }
+  const cen = z => ({x: z.x, y: z.y - 26});
+
+  function cast(k) {
+    const zs = live(); if (!zs.length) return false;
+    const o = org(), L = lvl(k), d = dmgOf(k);
+    if (k === 'bolt') {
+      const t = cen(nearest(zs)), a0 = Math.atan2(t.y - o.y, t.x - o.x), n = 1 + (L >= 3) + (L >= 5);
+      for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * .16; shots.push({k, x: o.x, y: o.y, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, t: 0, life: 1.1, dmg: d, col: W.bolt.col, r: 10}); }
+      sfx('zap', .22); fx({k: 'glow', x: o.x, y: o.y, s: 70, d: .15, col: 'rgba(200,150,255,1)'});
+    } else if (k === 'fireball') {
+      const t = cen(nearest(zs)), a = Math.atan2(t.y - o.y, t.x - o.x);
+      shots.push({k, x: o.x, y: o.y, vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, t: 0, life: 1.6, dmg: d, col: W.fireball.col, r: 16, rad: 95 + 8 * L});
+      sfx('whoosh', .35);
+    } else if (k === 'voltage') {
+      const t = cen(nearest(zs)), a = Math.atan2(t.y - o.y, t.x - o.x), ca = Math.cos(a), sa = Math.sin(a), len = 640;
+      for (const z of Zs) { if (z.dead) continue; const px = z.x - o.x, py = z.y - 26 - o.y, tt = px * ca + py * sa; if (tt < 0 || tt > len) continue; const dd = Math.abs(-px * sa + py * ca); if (dd < z.r + 16 + 3 * L) { hitZ(z, d, {stun: .25}, ca * 60, sa * 60); sparks(z.x, z.y - 26, 4, 'rgba(140,240,255,1)', 260); } }
+      beams.push({x: o.x, y: o.y, a, len, t: 0, d: .28, col: W.voltage.col, w: 16 + 3 * L}); sfx('zap', .5); shake(.15);
+    } else if (k === 'lightning') {
+      let z = nearest(zs), pts = [o], hit = new Set(), pulled = G.t - lastImplo < 2.5, n = 4 + L + (pulled ? 3 : 0), x = o.x, y = o.y;
+      for (let i = 0; i < n && z; i++) { const c = cen(z); pts.push(c); hit.add(z); hitZ(z, d * (1 - .06 * i), {stun: .15}, 0, 0); sparks(c.x, c.y, 4, 'rgba(255,240,140,1)', 240); let nx = null, bd = (pulled ? 270 : 210) ** 2; for (const q of Zs) { if (q.dead || hit.has(q)) continue; const dd = (q.x - z.x) ** 2 + (q.y - z.y) ** 2; if (dd < bd) { bd = dd; nx = q; } } z = nx; }
+      beams.push({pts, t: 0, d: .3, col: W.lightning.col, bolt: 1}); sfx('zap', .45);
+    } else if (k === 'implosion') {
+      const t = densest(zs, 170), c = cen(t); vort.push({x: c.x, y: c.y, t: 0, d: .9, r: 250 + 15 * L, dmg: d}); lastImplo = G.t; sfx('level', .35); shake(.2);
+      fx({k: 'glow', x: c.x, y: c.y, s: 260, d: .5, col: 'rgba(150,70,255,1)'});
+    } else if (k === 'explosion') {
+      const t = densest(zs, 150), c = cen(t), combo = G.t - lastImplo < 3.2, m = combo ? 1.5 : 1;
+      boom(c.x, c.y, (130 + 10 * L) * (combo ? 1.2 : 1), d * m, {big: true, noScorch: false});
+      if (combo) { textFx(c.x, c.y - 70, 'COMBO!', '#ffdd55', 26); lastImplo = -9; }
+    }
+    return true;
+  }
+  function tryCast(k) { if ((cds[k] || 0) > 0 || lock > 0) return false; if (!cast(k)) return false; if (lastK && lastK !== k && G.t - lastT < 2.5) { if (!(weave > 0)) textFx(P.x, P.y - 120, 'SPELL WEAVE', '#ffe0ff', 17); weave = 3; } lastK = k; lastT = G.t; cds[k] = cdOf(k); lock = .16; if (typeof P !== 'undefined') P.aimT = .15; return true; }
+
+  const _u = update;
+  update = function (dt) {
+    _u(dt);
+    if (G.state !== 'play') return;
+    for (const k of ORDER) if (cds[k] > 0) cds[k] -= dt; if (lock > 0) lock -= dt;
+    tryCast(cur);
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const s = shots[i]; s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; let dead = s.t > s.life;
+      if (!dead) for (const z of Zs) { if (z.dead) continue; const dx = z.x - s.x, dy = z.y - 26 - s.y; if (dx * dx + dy * dy < (z.r + s.r) ** 2) { if (s.k === 'fireball') { boom(s.x, s.y, s.rad, s.dmg * (z.slow > 0 ? 1.25 : 1), {small: false, noScorch: true}); stBlast(s.x, s.y, s.rad, {fire: 1}); } else { hitZ(z, s.dmg, null, s.vx * .05, s.vy * .05); sparks(s.x, s.y, 5, 'rgba(210,160,255,1)', 220); } dead = true; break; } }
+      if (dead && s.k === 'fireball' && s.t > s.life) boom(s.x, s.y, s.rad, s.dmg * .6, {small: true});
+      if (dead) shots.splice(i, 1); else if (s.k === 'fireball' && Math.random() < .6) fx({k: 'spk', x: s.x, y: s.y, vx: R(-40, 40), vy: R(-40, 40), d: R(.2, .35), col: 'rgba(255,150,60,1)'});
+    }
+    for (let i = beams.length - 1; i >= 0; i--) { beams[i].t += dt; if (beams[i].t > beams[i].d) beams.splice(i, 1); }
+    for (let i = vort.length - 1; i >= 0; i--) {
+      const v = vort[i]; v.t += dt;
+      for (const z of Zs) { if (z.dead) continue; const dx = v.x - z.x, dy = v.y - 26 - z.y, dd = Math.hypot(dx, dy); if (dd < v.r && dd > 4) { const f = Math.min(dd, 620 * dt * (1 - dd / v.r * .4)); z.x += dx / dd * f; z.y += dy / dd * f; z.vx *= .5; z.vy *= .5; } }
+      if (!v.hit && v.t > v.d * .5) { v.hit = 1; for (const z of Zs) if (!z.dead && Math.hypot(z.x - v.x, z.y - 26 - v.y) < v.r) hitZ(z, v.dmg, {slow: 1.2}, 0, 0, true); }
+      if (v.t > v.d) vort.splice(i, 1);
+    }
+  };
+
+  // ---- SPELL TEAMWORK: works between every spell, fusion, ammo, bomb and Main Magic (they all just set statuses on zombies)
+  const near = (z, r, f) => { for (const q of Zs) if (q !== z && !q.dead && (q.x - z.x) ** 2 + (q.y - z.y) ** 2 < r * r) f(q); };
+  const pop = (z, txt, col) => { if (txt) textFx(z.x, z.y - 70, txt, col || '#fff', 15); };
+  let weave = 0, lastK = '', lastT = -9;
+  const _zh = zHit;
+  zHit = function (z, dmg, kx, ky, tag) {
+    if (!z.dead && G.state === 'play') {
+      const ready = !(z.cx > 0); let m = 1, label = '', col = '#fff';
+      if (z.stun > 0) m *= 1.2;                                                   // 1 shocked zombies conduct: +20% from everything
+      if (z.burn > 0 && z.psn > 0) { m *= 1.25; }                                 // 2 toxic fumes burn hotter
+      if (z.frz > 0 && dmg >= 30) { m *= 1.4; z.frz = 0; if (ready) { label = 'SHATTER'; col = '#bfefff'; sparks(z.x, z.y - 30, 10, 'rgba(190,240,255,1)', 300); z.cx = .8; } } // 3 heavy hit shatters ice
+      if (z.frz > 0 && z.stun > 0 && ready) { m *= 1.3; z.cx = .8; label = 'SUPERCONDUCT'; col = '#9fe8ff'; let t = null, bd = 130 * 130; near(z, 130, q => { const dd = (q.x - z.x) ** 2 + (q.y - z.y) ** 2; if (dd < bd) { bd = dd; t = q; } }); if (t) { t.stun = Math.max(t.stun || 0, .6); fx({k: 'glow', x: t.x, y: t.y - 30, s: 60, d: .2, col: 'rgba(140,230,255,1)'}); t.hp -= dmg * .4; t.flash = .1; } } // 4 frozen+shocked
+      if (z.slow > 0 && z.burn > 0 && ready) { z.slow = 0; z.burn = 0; z.cx = 1; label = 'STEAM'; col = '#dfe9f2'; near(z, 70, q => { q.hp -= 14 * (P.dmgM || 1); q.flash = .1; }); puffSmoke(z.x, z.y - 20, 2, false); } // 5 cold meets fire
+      if (z.burn > 0 && z.stun > 0 && ready) { z.cx = 1; label = 'OVERLOAD'; col = '#ffd24d'; boom(z.x, z.y - 20, 70, 26 * (P.dmgM || 1), {small: true, noScorch: true, hurtP: false}); } // 6 fire + shock pops
+      if (z.psn > 0 && z.stun > 0 && ready && !z.nv) { z.nv = 1; z.stun += .4; label = 'NERVE TOXIN'; col = '#9bff7a'; } // 7 poison + shock paralyses longer
+      if (z.slow > 0) m *= 1.1;                                                   // 8 slowed zombies are easy targets
+      if (weave > 0) m *= 1.15;                                                   // 9 Spell Weave
+      if (label) pop(z, label, col);
+      dmg *= m;
+    }
+    const r = _zh(z, dmg, kx, ky, tag);
+    if (z.hp <= 0 && !z._dh && G.state === 'play') {
+      z._dh = 1;
+      if (z.burn > 0) { near(z, 115, q => { q.burn = Math.max(q.burn || 0, 1.8); q.burnD = Math.max(q.burnD || 0, 8); }); fx({k: 'ring', x: z.x, y: z.y, r0: 20, r1: 115, d: .35, col: 'rgba(255,140,50,.8)'}); }                 // 10 burning corpses spread fire
+      if (z.psn > 0) near(z, 105, q => { q.psn = Math.max(q.psn || 0, 2.5); q.psnD = Math.max(q.psnD || 0, 6); });                                                                                                   // 11 poison cloud spreads
+      if (z.frz > 0) near(z, 105, q => { q.slow = Math.max(q.slow || 0, 1.6); });                                                                                                                                      // 12 frozen death chills neighbours
+      if (z.stun > 0) { let t = null, bd = 140 * 140; near(z, 140, q => { const dd = (q.x - z.x) ** 2 + (q.y - z.y) ** 2; if (dd < bd) { bd = dd; t = q; } }); if (t) { t.stun = Math.max(t.stun || 0, .5); t.hp -= 22 * (P.dmgM || 1); t.flash = .1; fx({k: 'glow', x: t.x, y: t.y - 30, s: 70, d: .2, col: 'rgba(255,240,140,1)'}); } } // 13 shocked death arcs onward
+      if (z.slow > 0 && z.burn > 0) near(z, 60, q => { q.slow = Math.max(q.slow || 0, .8); });
+    }
+    return r;
+  };
+  // 14 every explosion (bombs, spells, fusions) is stronger on a flammable or gassy crowd
+  const _bm = boom;
+  boom = function (x, y, r, dmg, o) {
+    let nb = 0, np = 0, ns = 0;
+    for (const z of Zs) if (!z.dead && (z.x - x) ** 2 + (z.y - y) ** 2 < r * r) { if (z.burn > 0) nb++; if (z.psn > 0) np++; if (z.slow > 0 || z.frz > 0) ns++; }
+    if (nb >= 3) dmg *= 1.3; if (np >= 3) dmg *= 1.25; if (ns >= 4) dmg *= 1.2;   // burning crowd, gas, packed-together crowd
+    if (np >= 3 && nb >= 1 && !(o && o.small)) { dmg *= 1.2; textFx(x, y - 80, 'GAS IGNITES', '#ffb35a', 16); }
+    return _bm(x, y, r, dmg, o);
+  };
+  let spT = 0;
+  const _u2 = update;
+  update = function (dt) {
+    _u2(dt);
+    if (G.state !== 'play') return;
+    if (weave > 0) weave -= dt;
+    for (const z of Zs) if (z.cx > 0) z.cx -= dt;
+    spT -= dt; if (spT > 0) return; spT = .5;                                          // 15 live fire spreads between close neighbours
+    let n = 0;
+    for (const z of Zs) { if (z.dead || !(z.burn > .6) || ++n > 25) continue; near(z, 75, q => { if (!(q.burn > 0) && Math.random() < .35) { q.burn = 1.8; q.burnD = Math.max(q.burnD || 0, 8); fx({k: 'glow', x: q.x, y: q.y - 30, s: 60, d: .25, col: 'rgba(255,140,50,1)'}); } }); }
+    n = 0;
+    for (const z of Zs) { if (z.dead || !(z.psn > .6) || ++n > 20) continue; near(z, 55, q => { if (!(q.psn > 0) && Math.random() < .2) { q.psn = 1.6; q.psnD = Math.max(q.psnD || 0, 5); } }); } // 16 poison creeps through a pack
+  };
+  const _nr = newRun; newRun = function () { _nr.apply(this, arguments); cds = {}; shots = []; beams = []; vort = []; lock = 0; lastImplo = -9; if (!own().includes(cur)) cur = 'bolt'; magicBtn(); };
+
+  const _da = drawAbilFx;
+  drawAbilFx = function () {
+    _da();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const v of vort) { const u = v.t / v.d, r = v.r * (1 - .75 * u * u); for (let j = 0; j < 3; j++) { ctx.globalAlpha = .5 * (1 - u * .5); ctx.strokeStyle = j % 2 ? '#d9b0ff' : '#8a4bff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(v.x, v.y, r * (1 - j * .25), r * (1 - j * .25) * .72, G.t * (6 + j) * (j % 2 ? 1 : -1) * .5, 0, 4.4); ctx.stroke(); } const g = ctx.createRadialGradient(v.x, v.y, 0, v.x, v.y, r * .5); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(120,50,255,0)'); ctx.globalAlpha = .8; ctx.fillStyle = g; ctx.fillRect(v.x - r, v.y - r, r * 2, r * 2); }
+    for (const s of shots) { const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2.6); g.addColorStop(0, '#fff'); g.addColorStop(.35, s.col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(s.x - s.r * 3, s.y - s.r * 3, s.r * 6, s.r * 6); const m = Math.hypot(s.vx, s.vy); ctx.globalAlpha = .45; ctx.strokeStyle = s.col; ctx.lineWidth = s.r; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx / m * s.r * 3.5, s.y - s.vy / m * s.r * 3.5); ctx.stroke(); }
+    for (const b of beams) {
+      const u = b.t / b.d, al = 1 - u; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (b.bolt) { for (const pass of [[b.col, 10], ['#fff', 3]]) { ctx.globalAlpha = al; ctx.strokeStyle = pass[0]; ctx.lineWidth = pass[1] * al + 1; ctx.beginPath(); for (let i = 0; i < b.pts.length - 1; i++) { const p = b.pts[i], q = b.pts[i + 1], n = 7; if (!i) ctx.moveTo(p.x, p.y); for (let j = 1; j <= n; j++) { const f = j / n, jx = j < n ? (Math.random() - .5) * 26 : 0, jy = j < n ? (Math.random() - .5) * 26 : 0; ctx.lineTo(p.x + (q.x - p.x) * f + jx, p.y + (q.y - p.y) * f + jy); } } ctx.stroke(); } }
+      else { const ex = b.x + Math.cos(b.a) * b.len, ey = b.y + Math.sin(b.a) * b.len; for (const pass of [[b.col, b.w * 1.8, .4], [b.col, b.w, .8], ['#fff', b.w * .35, 1]]) { ctx.globalAlpha = al * pass[2]; ctx.strokeStyle = pass[0]; ctx.lineWidth = pass[1] * (.5 + .5 * al); ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(ex, ey); ctx.stroke(); } }
+    }
+    ctx.restore();
+  };
+
+  // ---- swap button + cooldown fill
+  swapMagic = function () { const a = own(); if (a.length < 2) { toast('Unlock more Main Magic in the Shop'); return; } cur = a[(a.indexOf(cur) + 1) % a.length]; save.mwCur = cur; persist(); magicBtn(); lock = 0; tryCast(cur); };
+  magicBtn = function () { const b = $('btnMagic'); $('btnMagicLbl').textContent = W[cur].nm; b.style.setProperty('--c', W[cur].col); };
+  setInterval(() => { const b = $('btnMagic'); if (!b) return; const f = Math.max(0, Math.min(1, (cds[cur] || 0) / cdOf(cur))); b.style.background = f > .02 ? 'linear-gradient(to top, rgba(0,0,0,.6) ' + (f * 100) + '%, transparent ' + (f * 100) + '%), rgba(20,20,40,.7)' : ''; }, 80);
+  magicBtn();
+
+  // ---- shop tab
+  const _rs = renderShop;
+  renderShop = function (keep) {
+    _rs(keep);
+    const tabs = $('shopTabs'); if (!tabs) return;
+    const b = document.createElement('button'); b.className = shopTab === 'main' ? 'on' : ''; b.textContent = 'MAIN'; b.onclick = () => { shopTab = 'main'; renderShop(); $('shopBody').scrollTop = 0; }; tabs.insertBefore(b, tabs.firstChild);
+    if (shopTab !== 'main') return;
+    const body = $('shopBody'); body.innerHTML = '';
+    body.appendChild(el('div', 'sh-note', 'Main Magic is your own attack. The one you hold casts by itself. Tap the MAGIC button in a run to swap, and each weapon has its own cooldown, so swapping gives you a faster cast rate. Upgrades stay forever.'));
+    for (const k of ORDER) {
+      const w = W[k], L = lvl(k);
+      if (!L) body.appendChild(row({ic: w.ic, nm: w.nm, ds: w.ds, tag: 'LOCKED', col: w.col, btn: w.price + ' gold', can: save.gold >= w.price, fn: buy(w.price, () => { save.mw[k] = 1; })}));
+      else { const c = Math.round((80 + w.price * .5) * L); body.appendChild(row({ic: w.ic, nm: w.nm, ds: w.ds + '  Damage ' + Math.round(dmgOf(k)) + ', every ' + cdOf(k).toFixed(1) + 's.', tag: L >= 5 ? 'MAX' : 'LV ' + L, bar: L / 5, col: w.col, btn: L >= 5 ? 'MAX' : 'UPGRADE ' + c, can: L < 5 && save.gold >= c, fn: buy(c, () => { save.mw[k] = L + 1; })})); }
+    }
+  };
+  window.__mm = {cast: tryCast, cds: () => cds, cur: () => cur, set: k => { cur = k; }};
+})();
