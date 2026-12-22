@@ -6,7 +6,7 @@
   const W = {
     bolt: {nm: 'Magic Bolt', cd: .55, dmg: 14, col: '#c9a0ff', ic: 'i_orbit_spears', price: 0, ds: 'Fast glowing bolt at the nearest zombie. Lv3 and Lv5 add a bolt.'},
     voltage: {nm: 'Voltage', cd: 2.2, dmg: 34, col: '#7be8ff', ic: 'i_lightning', price: 150, ds: 'A piercing laser beam that cuts through every zombie in a line.'},
-    lightning: {nm: 'Lightning', cd: 1.3, dmg: 26, col: '#ffe96b', ic: 'i_perk_speed', price: 200, ds: 'Chain lightning that jumps from zombie to zombie.'},
+    lightning: {nm: 'Lightning', cd: 1.3, dmg: 26, col: '#ffe96b', ic: 'lightning_a', price: 200, ds: 'Chain lightning that jumps from zombie to zombie.'},
     fireball: {nm: 'Fireball', cd: 1.9, dmg: 40, col: '#ff8a3d', ic: 'i_pipe_bomb', price: 250, ds: 'A slow fireball that explodes and sets zombies on fire.'},
     implosion: {nm: 'Implosion', cd: 4.6, dmg: 8, col: '#a35bff', ic: 'i_perk_magnet', price: 350, ds: 'A black vortex that drags zombies into a pile. Follow it with Explosion!'},
     explosion: {nm: 'Explosion', cd: 3.4, dmg: 70, col: '#ff5a3a', ic: 'i_perk_damage', price: 350, ds: 'A huge blast on the thickest crowd. 50% stronger right after an Implosion.'},

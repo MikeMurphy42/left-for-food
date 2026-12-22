@@ -48,3 +48,6 @@
 
 ## v0.9.25
 - Real arms in the game from GemSheet LFF_Arms_Sheet_v2 (steel sleeves, red cuffs, dark gloves): they swing when walking, raise when the knives attack or you get hit.
+
+## v0.9.26
+- Shop: Lightning weapon icon fixed. Full check: 150 s run with all six weapons swapping, no errors, no slowdowns.
