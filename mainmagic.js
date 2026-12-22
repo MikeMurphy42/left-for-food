@@ -239,7 +239,7 @@
   // 6 hit squash on zombies
   const _dz = drawZombie;
   drawZombie = function (z) {
-    if (z.sq > 0) { const k = Math.sin(Math.min(1, z.sq / .16) * Math.PI) * .16; ctx.save(); ctx.translate(z.x, z.y); ctx.scale(1 + k, 1 - k); ctx.translate(-z.x, -z.y); _dz(z); ctx.restore(); } else _dz(z);
+    if (z.sq > 0) { const k = Math.sin(Math.min(1, z.sq / .16) * Math.PI) * .16; ctx.save(); ctx.translate(z.x, z.y); ctx.scale(1 + k, 1 - k); ctx.translate(-z.x, -z.y); const rr = _dz(z); ctx.restore(); return rr; } else return _dz(z);
   };
   // 7 crits + squash + streak (hooks the damage function every spell/gun/bomb goes through)
   const _zh2 = zHit;
@@ -267,5 +267,91 @@
     }
     _hp(d);
   };
+
+  // ===== NEW ZOMBIE VARIANTS (Gemini LFF_Zombie_*_v2): painted sprites on top of the normal zombie logic =====
+  const ZBASE = (/github\.io|localhost|127\.0\.0\.1/.test(location.host) ? '' : 'https://mikemurphy42.github.io/left-for-food/') + 'art/gem/LFF_Zombie_';
+  const ZV = {
+    runner:  {h: 96,  hp: .7,  spd: 1.9, r: 15, dmg: .8, w: 2, nm: 'Runner'},
+    bloater: {h: 106, hp: 2.6, spd: .65, r: 26, dmg: 1.1, w: 3, nm: 'Bloater'},
+    nurse:   {h: 98,  hp: 1.3, spd: 1,   r: 16, dmg: .9, w: 3, nm: 'Nurse'},
+    riot:    {h: 112, hp: 3.2, spd: .75, r: 21, dmg: 1.2, w: 4, nm: 'Riot'},
+    spitter: {h: 100, hp: 1.1, spd: .9,  r: 16, dmg: 1,  w: 5, nm: 'Spitter'},
+    fireman: {h: 112, hp: 2.2, spd: .85, r: 20, dmg: 1.2, w: 5, nm: 'Fireman'},
+    brute:   {h: 134, hp: 4.5, spd: .55, r: 28, dmg: 1.8, w: 7, nm: 'Brute'},
+    boss:    {h: 235, hp: 1,   spd: 1,   r: 40, dmg: 1,  w: 0, nm: 'Boss'}
+  };
+  const ZI = {}; for (const k in ZV) { const im = new Image(); im.src = ZBASE + k + '_v2.webp'; ZI[k] = im; }
+  const goo = [], fallen = [];
+  const _sp = spawnZ;
+  spawnZ = function () {
+    const n = Zs.length; _sp.apply(this, arguments);
+    if (Zs.length <= n) return; const z = Zs[Zs.length - 1]; if (!z || z.skin) return;
+    if (z.type === 'boss') { z.skin = 'boss'; return; }
+    const w = G.wave || 1; if (w < 2 || z.type === 'brute') return;
+    if (Math.random() > Math.min(.45, .08 + .04 * w)) return;
+    const pool = Object.keys(ZV).filter(k => k !== 'boss' && ZV[k].w <= w + 0 && ZV[k].w >= 2); if (!pool.length) return;
+    const k = pool[Math.random() * pool.length | 0], v = ZV[k];
+    z.skin = k; z.hp *= v.hp; z.max *= v.hp; z.spd *= v.spd; z.r = v.r; z.dmg *= v.dmg; z.sk = {heal: R(0, 2), spit: R(1, 3)};
+  };
+  const _dz2 = drawZombie;
+  drawZombie = function (z) {
+    const k = z.skin, im = k && ZI[k];
+    if (!k || !im || !im.complete || !im.naturalWidth) return _dz2(z);
+    z.view = 's';
+    const v = ZV[k], h = v.h, w = h * im.naturalWidth / im.naturalHeight, bob = Math.abs(Math.sin(z.ph * 2)) * 4, sway = Math.sin(z.ph * 2) * .05;
+    ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(z.x, z.y - 2, w * .38, h * .07, 0, 0, 6.283); ctx.fill();
+    const still = z.frz > 0 || z.stun > 0, sq = z.sq > 0 ? Math.sin(Math.min(1, z.sq / .16) * Math.PI) * .12 : 0;
+    ctx.save(); ctx.translate(z.x, z.y - (still ? 0 : bob)); ctx.rotate(still ? 0 : sway); ctx.scale(1 + sq, 1 - sq);
+    ctx.drawImage(im, -w / 2, -h, w, h);
+    if (z.flash > 0 || z.ouch > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55; ctx.drawImage(im, -w / 2, -h, w, h); }
+    ctx.restore();
+    if (z.frz > 0) { ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = '#9fe8ff'; ctx.fillRect(z.x - w / 2, z.y - h, w, h); ctx.restore(); }
+    if (z.skin === 'riot' || z.skin === 'brute' || z.skin === 'bloater') { const f = Math.max(0, z.hp / z.max); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(z.x - 22, z.y - h - 10, 44, 5); ctx.fillStyle = z.skin === 'riot' ? '#7fb2ff' : '#ff6a6a'; ctx.fillRect(z.x - 21, z.y - h - 9, 42 * f, 3); }
+    if (z.skin === 'boss') { const f = Math.max(0, z.hp / z.max); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(z.x - 60, z.y - h - 16, 120, 9); ctx.fillStyle = '#ff4a4a'; ctx.fillRect(z.x - 58, z.y - h - 14, 116 * f, 5); }
+    return true;
+  };
+  const _zh3 = zHit;
+  zHit = function (z, dmg, kx, ky, tag) {
+    if (z.skin && !z.dead) { if (z.skin === 'riot' && tag !== 'nt') dmg *= .65; if (z.skin === 'brute' || z.skin === 'boss') { kx = (kx || 0) * .25; ky = (ky || 0) * .25; } }
+    const nc = corpses.length, was = z.dead;
+    _zh3(z, dmg, kx, ky, tag);
+    if (z.skin && !was && z.dead) {
+      while (corpses.length > nc) corpses.pop();
+      const im = ZI[z.skin]; fallen.push({x: z.x, y: z.y, k: z.skin, t: 0, d: Math.random() < .5 ? 1 : -1});
+      while (fallen.length > 40) fallen.shift();
+      if (z.skin === 'bloater') { fx({k: 'ring', x: z.x, y: z.y - 20, r0: 10, r1: 130, d: .45, col: 'rgba(130,255,70,.9)'}); sparks(z.x, z.y - 40, 16, 'rgba(130,255,70,1)', 300); if (Math.hypot(P.x - z.x, P.y - z.y) < 120 && P.inv <= 0) hurtPlayer(Math.round(8 + (G.wave || 1))); for (const q of Zs) { if (!q.dead && q !== z && Math.hypot(q.x - z.x, q.y - z.y) < 110) applySt(q, {psn: 1}); } textFx(z.x, z.y - 90, 'BURST!', '#9dff4a', 16); }
+    }
+  };
+  const _u5 = update;
+  update = function (dt) {
+    _u5(dt);
+    if (G.state !== 'play') return;
+    for (const z of Zs) {
+      if (z.dead || !z.skin) continue;
+      if (z.skin === 'fireman') z.burn = 0;
+      const s = z.sk; if (!s) continue; const d = Math.hypot(P.x - z.x, P.y - z.y);
+      if (z.skin === 'nurse') { s.heal -= dt; if (s.heal <= 0) { s.heal = 2; let n = 0; for (const q of Zs) { if (q.dead || q === z || q.hp >= q.max) continue; if (Math.hypot(q.x - z.x, q.y - z.y) < 160) { q.hp = Math.min(q.max, q.hp + q.max * .1); n++; textFx(q.x, q.y - 80, '+', '#7dff9b', 14); } } if (n) fx({k: 'ring', x: z.x, y: z.y - 30, r0: 10, r1: 160, d: .5, col: 'rgba(125,255,155,.8)'}); } }
+      if (z.skin === 'spitter' && !(z.frz > 0 || z.stun > 0)) { s.spit -= dt; if (s.spit <= 0 && d < 360 && d > 90) { s.spit = R(2.2, 3.2); const a = Math.atan2(P.y - 20 - (z.y - 40), P.x - z.x); goo.push({x: z.x, y: z.y - 40, vx: Math.cos(a) * 250, vy: Math.sin(a) * 250, t: 0, dmg: Math.round(z.dmg * .8)}); sfx('whoosh', .25); } }
+    }
+    for (let i = goo.length - 1; i >= 0; i--) { const g = goo[i]; g.t += dt; g.x += g.vx * dt; g.y += g.vy * dt; if (Math.hypot(P.x - g.x, P.y - 20 - g.y) < 24) { if (P.inv <= 0) hurtPlayer(g.dmg); sparks(g.x, g.y, 8, 'rgba(130,255,70,1)', 200); goo.splice(i, 1); } else if (g.t > 2.2) goo.splice(i, 1); }
+    for (const f of fallen) f.t += dt;
+  };
+  const _nr3 = newRun; newRun = function () { _nr3.apply(this, arguments); goo.length = 0; fallen.length = 0; };
+  const _da3 = drawAbilFx;
+  drawAbilFx = function () {
+    for (const f of fallen) { const im = ZI[f.k]; if (!im || !im.complete || !im.naturalWidth) continue; const a = f.t > 7 ? Math.max(0, 1 - (f.t - 7) / 2.5) : 1; if (a <= 0) continue; const h = ZV[f.k].h, w = h * im.naturalWidth / im.naturalHeight, u = Math.min(1, f.t / .25); ctx.save(); ctx.globalAlpha = a * .92; ctx.translate(f.x, f.y - 6); ctx.rotate(f.d * 1.5708 * u); ctx.drawImage(im, -w / 2, -h * .9, w, h); ctx.restore(); }
+    _da3();
+    if (goo.length) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const g of goo) { const gr = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, 22); gr.addColorStop(0, '#eaffb0'); gr.addColorStop(.4, 'rgba(130,255,70,.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(g.x - 24, g.y - 24, 48, 48); } ctx.restore(); }
+  };
+
+
+  // phone-landscape menu: keep the PLAY button clear of the title logo; low-HP warning vignette; first-sight zombie tips
+  (function () { const st = document.createElement('style'); st.textContent = '@media (orientation:landscape) and (max-height:420px){#menu{padding-top:calc(78px + var(--st))!important;justify-content:flex-start!important}#logo{width:min(24vw,170px)!important;top:10px!important}}#lowhp{position:absolute;inset:0;pointer-events:none;z-index:8;opacity:0;box-shadow:inset 0 0 90px 24px rgba(255,20,20,.55);transition:opacity .25s}'; document.head.appendChild(st);
+    const lh = document.createElement('div'); lh.id = 'lowhp'; (document.getElementById('game') || document.body).appendChild(lh);
+    const TIP = {nurse: 'NURSE heals other zombies. Kill her first!', bloater: 'BLOATER bursts with poison goo. Keep your distance!', riot: 'RIOT COP takes much less damage. Use big hits.', spitter: 'SPITTER shoots goo. Keep moving!', fireman: 'FIREMAN is fireproof. Use lightning or ice.', runner: 'RUNNERS are fast but weak.', brute: 'BRUTE is huge. Hits barely push it.'};
+    const seen = {}; let tipT = 0;
+    const _u6 = update; update = function (dt) { _u6(dt); lh.style.opacity = G.state === 'play' && P.hp / P.max < .3 ? (.55 + .45 * Math.sin(G.t * 7)) : 0; if (G.state !== 'play') return; tipT -= dt; if (tipT > 0) return; for (const z of Zs) { if (z.skin && !seen[z.skin] && TIP[z.skin]) { const d = Math.hypot(z.x - P.x, z.y - P.y); if (d < 700) { seen[z.skin] = 1; try { const o = JSON.parse(localStorage.getItem('lff_tips') || '{}'); if (o[z.skin]) continue; o[z.skin] = 1; localStorage.setItem('lff_tips', JSON.stringify(o)); } catch (e) {} toast(TIP[z.skin]); tipT = 4; break; } } } };
+  })();
+
   window.__mm = {cast: tryCast, cds: () => cds, cur: () => cur, set: k => { cur = k; }};
 })();

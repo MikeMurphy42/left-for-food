@@ -65,3 +65,9 @@
 ## v0.9.30
 - Gemini art wired in: spell sprites (energy bolt, fireball, implosion vortex, explosion burst) from LFF_Magic_FX_v1; MAJIK GAMES logo on the game menu (links to the site) and on the MAJIK GAMES hub; hub favicon.
 - Saved and ready for next steps (not in the game yet): 8 new zombies + boss (LFF_Zombie_*_v2), 16 pickup/upgrade icons (LFF_Icon_*_v1), logo/icon files, all in art/gem/.
+
+## v0.9.31
+- NEW ZOMBIES from Gemini art: Runner, Bloater (poison burst), Nurse (heals zombies), Riot Cop (armored), Spitter (shoots goo), Fireman (fireproof), Brute; Gemini boss art on every boss. Appear from wave 2 on; first sight of each shows a one-time tip.
+- New pickup/upgrade icons (coin, XP gem, heart, damage, health, speed, magnet, luck, shield, boss skull) replace the old ones.
+- Fixed: every zombie was being drawn twice (extra cost + doubled look).
+- Low-health red pulse around the screen; phone-landscape menu no longer covers the title.
