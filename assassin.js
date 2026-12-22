@@ -3,10 +3,11 @@
 // Knives orbit evenly around the body. Auto-attack: thrust, sometimes a dual thrust, and every 3rd attack an
 // overhead sweep that alternates down-slash / up-slash. Hits spawn a white slash crescent + a soft swoosh sound.
 (() => {
-  const NAMES = ['hood_f', 'hood_f_hurt', 'hood_s', 'hood_b', 'body_f', 'body_s', 'body_b', 'boot_s', 'blade_0', 'blade_1', 'blade_2', 'blade_3', 'handle_0', 'handle_1', 'handle_2', 'knife_throw', 'arm_hl', 'arm_hr', 'arm_fl', 'arm_fr', 'arm_sl', 'arm_sr'];
+  const NAMES = ['hood_f', 'hood_f_hurt', 'hood_s', 'hood_b', 'body_f', 'body_s', 'body_b', 'boot_s', 'blade_0', 'blade_1', 'blade_2', 'blade_3', 'handle_0', 'handle_1', 'handle_2', 'knife_throw'];
+  const ARMS = new Image(); ARMS.src = 'art/asn/arms.webp'; const ARC = {"hl": [0, 0, 115, 312], "hr": [119, 0, 116, 311], "fl": [239, 0, 283, 173], "fr": [526, 0, 282, 173], "sl": [812, 0, 124, 312], "sr": [940, 0, 124, 312]};
   const A = {}; let loaded = 0;
   NAMES.forEach(n => { const im = new Image(); im.onload = () => loaded++; im.src = 'art/asn/' + n + '.webp'; A[n] = im; });
-  const ready = () => loaded === NAMES.length;
+  const ready = () => loaded === NAMES.length && ARMS.complete && ARMS.width > 0;
   const S = 1.0, KS = .58, Q = S / .62, ORB_R = 118, BLADES = [0, 1, 2, 3, 0, 1], HANDLES = [0, 1, 2, 0, 1, 2];
   const kc = {};
   function knifeImg(i) {
@@ -101,8 +102,8 @@
     if (view === 's') { key = side > 0 ? 'sr' : 'sl'; a = a * (1 - lift) - 1.6 * lift; rot = -a; }
     else if (lift > .35) { key = side < 0 ? 'fl' : 'fr'; rot = side * -.15 * lift; }
     else { key = side < 0 ? 'hl' : 'hr'; rot = a * side * .5 + side * .1; }
-    const im = A['arm_' + key], pv = APIV[key], iw = im.width * AK, ih = im.height * AK;
-    ctx.save(); ctx.translate(sx, sy); if (view === 's') ctx.scale(flip, 1); ctx.rotate(rot); ctx.drawImage(im, -iw * pv[0], -ih * pv[1], iw, ih); ctx.restore();
+    const rc = ARC[key], pv = APIV[key], iw = rc[2] * AK, ih = rc[3] * AK;
+    ctx.save(); ctx.translate(sx, sy); if (view === 's') ctx.scale(flip, 1); ctx.rotate(rot); ctx.drawImage(ARMS, rc[0], rc[1], rc[2], rc[3], -iw * pv[0], -ih * pv[1], iw, ih); ctx.restore();
   }
   function armLift() { let l = 0; for (const k of K.list) if (k.st) l = Math.max(l, k.ext || 0); if ((P.hurt || 0) > 0) l = Math.max(l, Math.min(1, P.hurt * 3)); return l; }
   function drawBody(view, flip, pm) {
