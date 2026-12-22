@@ -1,2 +1,35 @@
-# left-for-food
-Magic survival zombie version
+# LEFT FOR FOOD 2D
+
+Free browser zombie survivors-like (phone + PC). Gary, Indiana. A corporation's zombie bioweapon escaped, the buses left the player behind, and the player's powers come from zombie goo. **All magic, no guns** (guns may come back later as an option).
+Main reference game: **Magic Survival** (Android, by leme). Secondary: Soulstone Survivors, Halls of Torment, Scarlet Tower, Wizard of Legend.
+
+Current version: **v0.9.10** (see CHANGELOG.md). Playable: https://mikemurphy42.github.io/left-for-food/ (GitHub Pages, root of `main`).
+
+## Rules from the owner (Mike) - always follow
+- Everything free: no paid hosting/APIs/assets, no user-generated content or chat, no real-money anything. Kids play it (gore allowed, Gore on/off switch exists, ON by default).
+- Mike is a Unity dev with ZERO coding experience and works mostly by phone and voice. Do all code yourself, explain in plain words, one decision at a time.
+- Keep the game uncluttered: lots of content, deep panels, few panels. Do not do every suggestion.
+- Focus 100% on 2D. Remind him about 3D only after 2D is completely done.
+- Be honest: never claim phone/audio tests that were not done.
+- Mike supplies art himself (free Gemini; ChatGPT only for hand-offs). Hand-offs between assistants = ONE single copy/paste block or ONE picture. File names sent to him are unique and numbered with a version that rises each change.
+- Never ask for or type passwords/tokens.
+
+## Files
+- `index.html` - page, menu (Play > Single/Multiplayer, Shop, Settings, Exit), overlays, CSS. Version label in the hint text.
+- `audio.js` - Web Audio synth: music tracks (Heroic/Mystic/Battle/Crypt/Tavern) and SFX. Volume: `save.set.mv` (music), `save.set.sv` (sound).
+- `abil.js` - spell engine: `defAbil`, `newSpell`, `evoAdd`, `defFus` (fusions), part kinds (zap, orbit, aura, nova, shot, rain, cloud, trail, pull, curse, minion, mine). 29 spells, 24 fusions.
+- `rig.js` - player skeleton rig (art pieces in `art/rig*`), keyframe poses, arm IK. `zrig.js` - zombie rig.
+- `main.js` - game loop, player, zombies, balance, death bars, chests/artifacts, blessings, HUD, menu logic, `drawPlayer`.
+- `shop.js` - shop, perks (Magic Survival style), awards, story list. `extras.js` - story chapters, saves/backups, tutorial, Play-mode chooser. `dev.js` - developer tools.
+- `art/` - images (webp). Binary, upload through the GitHub web page (the API tool used so far can only push text).
+- Plain scripts, no bundler. Load order: audio, abil, rig, zrig, main, shop, dev, extras. Top-level `const/let` names are shared; do not reuse a name.
+- Saves are per-browser (localStorage). Saves menu can export/import codes.
+
+## Balance (copied in structure from Magic Survival)
+Death bars at 6:00, 11:00, 15:00, 18:00, 21:30 - stronger hordes each time; bar 3 = stage cleared, endless after. Enemy HP/damage scale with time and bars. Meta perks are small and capped (Vitality +10%/lvl max 6, etc.). Fusions unlock in a run at player level 15 (rare) / 25 (epic) or if bought.
+
+## Testing
+Playwright + Google Chrome headless, phone size 812x375. Only desktop-headless tests have been done; no real phone and no audio listening yet.
+
+## Planned (not started)
+Different maps/game modes, merging merged fusions, story/quest artwork, more quests/achievements, game-flow polish, free P2P multiplayer (room codes, host migration), character creation + gear, optional rewarded ads, better player art (animations are code-driven, art pieces from Gemini), guns as optional later.
