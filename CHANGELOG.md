@@ -32,3 +32,7 @@
 - Orbiting spells circle 40% farther from the player; helper sprites orbit wider too.
 - Helper sprites are summoned one at a time (summon ring + flash) and wind up visibly (glow swells, ring closes in) before each shot.
 - Aura: slow faint ring every ~1.6s and a slow soft glow instead of fast pulsing.
+
+## v0.9.22
+- 14 new real songs (free CC0 music from OpenAssets by Ant Games, no credit required): Gathering Storm, Glowing Wetlands, Quiet Dread, Glass City Night, Dusk Caravan, Urgent Marimba, Desert Tension, War Drums, Heavy Storm Cello, Red Canyon, Arena Fight, Fortress Fight, Castle Duel, Boss Battle.
+- Settings > Audio Customization > Music: pick songs for main menu, in-game and battle (battle song fades in when the fight gets intense). New defaults: menu Gathering Storm, in-game Desert Tension, battle Arena Fight. Old synth songs are still there.

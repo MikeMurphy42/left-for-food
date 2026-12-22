@@ -62,9 +62,11 @@
 
   // ---- music slots: menu / in-game / battle (battle blank = keep playing the background)
   const MK = 'lff_mus'; let MSEL = {}; try { MSEL = JSON.parse(localStorage.getItem(MK) || '{}') || {}; } catch (e) {}
+  if (!localStorage.getItem(MK)) MSEL = {menu: 'm_gathering-storm', play: 'm_desert-battle-tension', battle: 'm_arena-fight-theme-one'};
   const mSave = () => { try { localStorage.setItem(MK, JSON.stringify(MSEL)); } catch (e) {} };
-  const SONGL = ['dusk', 'ember', 'frontier', 'hollow', 'sunrise', 'battle', 'crypt', 'mystic', 'arcane', 'tavern'];
-  const SONGN = {dusk: '1 Dusk', ember: '2 Ember', frontier: '3 Frontier', hollow: '4 Hollow', sunrise: '5 Sunrise', battle: 'Old: Battle', crypt: 'Old: Crypt', mystic: 'Old: Mystic', arcane: 'Old: Arcane', tavern: 'Old: Tavern'};
+  const FILEM = ["m_gathering-storm", "m_glowing-wetlands", "m_quiet-strain-dread", "m_black-glass-city-night", "m_dusk-caravan", "m_urgent-marimba-beat", "m_desert-battle-tension", "m_naval-duel-drums", "m_heavy-storm-cello", "m_red-canyon-dusk", "m_arena-fight-theme-one", "m_fortress-fight-theme", "m_castle-duel-battle", "m_arena-boss-battle"];
+  const SONGL = [...FILEM, 'dusk', 'ember', 'frontier', 'hollow', 'sunrise', 'battle', 'crypt', 'mystic', 'arcane', 'tavern'];
+  const SONGN = {'m_gathering-storm': 'New: Gathering Storm', 'm_glowing-wetlands': 'New: Glowing Wetlands', 'm_quiet-strain-dread': 'New: Quiet Dread', 'm_black-glass-city-night': 'New: Glass City Night', 'm_dusk-caravan': 'New: Dusk Caravan', 'm_urgent-marimba-beat': 'New: Urgent Marimba', 'm_desert-battle-tension': 'New: Desert Tension', 'm_naval-duel-drums': 'New: War Drums', 'm_heavy-storm-cello': 'New: Heavy Storm Cello', 'm_red-canyon-dusk': 'New: Red Canyon', 'm_arena-fight-theme-one': 'New: Arena Fight', 'm_fortress-fight-theme': 'New: Fortress Fight', 'm_castle-duel-battle': 'New: Castle Duel', 'm_arena-boss-battle': 'New: Boss Battle', dusk: '1 Dusk', ember: '2 Ember', frontier: '3 Frontier', hollow: '4 Hollow', sunrise: '5 Sunrise', battle: 'Old: Battle', crypt: 'Old: Crypt', mystic: 'Old: Mystic', arcane: 'Old: Arcane', tavern: 'Old: Tavern'};
   let inBattle = false, pvT = null, pvU = 0;
   const _mt = musicTick;
   musicTick = function (dt) {
@@ -72,8 +74,27 @@
     if (st === 'menu') eff = MSEL.menu || base;
     else if (MSEL.battle) { if (MUS.inten > .55) inBattle = true; else if (MUS.inten < .35) inBattle = false; if (inBattle && st !== 'shop') eff = MSEL.battle; } else inBattle = false;
     if (pvT && performance.now() < pvU) eff = pvT; else pvT = null;
+    if (eff.indexOf('m_') === 0) { MUS.inten += (MUS.tgt - MUS.inten) * Math.min(1, dt * .6); fileSong(eff, dt); return; }
+    fileSong(null, dt);
     save.set.track = eff; try { _mt(dt); } finally { save.set.track = base; }
   };
+  // real song files (free CC0 music from OpenAssets): one looping element, crossfaded
+  const FP = []; // {n, el, v, want}
+  function fileSong(want, dt) {
+    const mv = (({off: 0, low: .3, on: .55})[save.set.music] ?? .55) * (save.set.mv == null ? 1 : save.set.mv) * .75;
+    if (want && !FP.some(p => p.n === want)) {
+      const el = new Audio('snd/music/' + want + '.mp3'); el.loop = true; el.volume = 0; el.preload = 'auto';
+      const p = {n: want, el, v: 0, ok: false}; FP.push(p);
+      const pr = el.play(); if (pr && pr.then) pr.then(() => { p.ok = true; }).catch(() => { const i = FP.indexOf(p); if (i >= 0) FP.splice(i, 1); });
+    }
+    for (let i = FP.length - 1; i >= 0; i--) {
+      const p = FP[i], tgt = (p.n === want) ? mv : 0;
+      p.v += Math.max(-1, Math.min(1, tgt - p.v)) * Math.min(1, dt * 1.2) + (tgt > p.v ? .002 : -.002) * 0;
+      if (Math.abs(tgt - p.v) < .004) p.v = tgt;
+      try { p.el.volume = Math.max(0, Math.min(1, p.v)); } catch (e) {}
+      if (p.n !== want && p.v <= .01) { try { p.el.pause(); } catch (e) {} FP.splice(i, 1); }
+    }
+  }
   function mStep(key, d) { const L = key === 'battle' ? ['', ...SONGL] : ['', ...SONGL]; let i = L.indexOf(MSEL[key] || ''); i = (i + d + L.length) % L.length; MSEL[key] = L[i]; mSave(); const t = L[i] || (key === 'battle' ? '' : save.set.track); if (t) { pvT = t; pvU = performance.now() + 9000; initAudio(); if (typeof unlockAudio === 'function') unlockAudio(); } }
   const mName = (key) => MSEL[key] ? SONGN[MSEL[key]] : (key === 'battle' ? 'Off (keep background)' : 'Default song');
   // ---- AUDIO CUSTOMIZATION panel (opened from Settings): pick a section, then step through sounds with < > and hear each one at once
