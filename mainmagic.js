@@ -49,7 +49,7 @@
       fx({k: 'glow', x: c.x, y: c.y, s: 260, d: .5, col: 'rgba(150,70,255,1)'});
     } else if (k === 'explosion') {
       const t = densest(zs, 150), c = cen(t), combo = G.t - lastImplo < 3.2, m = combo ? 1.5 : 1;
-      boom(c.x, c.y, (130 + 10 * L) * (combo ? 1.2 : 1), d * m, {big: true, noScorch: false});
+      boom(c.x, c.y, (130 + 10 * L) * (combo ? 1.2 : 1), d * m, {big: true, noScorch: false}); exps.push({x: c.x, y: c.y, r: (130 + 10 * L) * (combo ? 1.2 : 1), t: 0, d: .5});
       if (combo) { textFx(c.x, c.y - 70, 'COMBO!', '#ffdd55', 26); lastImplo = -9; }
     }
     return true;
@@ -145,6 +145,26 @@
     }
     ctx.restore();
   };
+
+
+  // ===== GEMINI SPELL ART (LFF_Magic_FX_v1): sprites drawn over the glow =====
+  const FXR = [[0, 0, 135, 131], [137, 0, 140, 138], [279, 0, 169, 156], [450, 0, 173, 174], [625, 0, 178, 179], [805, 0, 178, 178], [985, 0, 136, 176], [1123, 0, 171, 179], [0, 181, 163, 178], [165, 181, 179, 178], [346, 181, 151, 151], [499, 181, 174, 173], [675, 181, 170, 173], [847, 181, 144, 146], [993, 181, 172, 165], [1167, 181, 172, 176], [0, 361, 138, 141], [140, 361, 165, 163], [307, 361, 183, 179], [492, 361, 171, 169], [665, 361, 156, 157], [823, 361, 156, 157], [981, 361, 156, 157], [1139, 361, 156, 165], [0, 542, 156, 165], [158, 542, 114, 117], [274, 542, 150, 155], [426, 542, 147, 150], [575, 542, 128, 130], [705, 542, 147, 152], [854, 542, 164, 163]];
+  const FXI = new Image(); let fxOk = false; FXI.onload = () => { fxOk = true; };
+  FXI.src = (/github\.io|localhost|127\.0\.0\.1/.test(location.host) ? '' : 'https://mikemurphy42.github.io/left-for-food/') + 'art/gem/LFF_Magic_FX_v1.webp';
+  const spr = (i, x, y, size, rot, al) => { if (!fxOk) return; const r = FXR[i]; if (!r) return; const sc = size / Math.max(r[2], r[3]); ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.globalAlpha = al == null ? 1 : al; ctx.drawImage(FXI, r[0], r[1], r[2], r[3], -r[2] * sc / 2, -r[3] * sc / 2, r[2] * sc, r[3] * sc); ctx.restore(); };
+  const exps = [];
+  const _fxu = update; update = function (dt) { _fxu(dt); for (let i = exps.length - 1; i >= 0; i--) { exps[i].t += dt; if (exps[i].t > exps[i].d) exps.splice(i, 1); } };
+  const _da2 = drawAbilFx;
+  drawAbilFx = function () {
+    _da2();
+    if (!fxOk) return;
+    for (const v of vort) { const u = v.t / v.d, r = v.r * (1 - .75 * u * u); spr(13 + (u > .66 ? 2 : u > .33 ? 1 : 0), v.x, v.y, r * 2.1, G.t * 5, .85 * (1 - u * .4)); }
+    for (const s of shots) { if (s.k === 'bolt') spr((s.t * 14 | 0) % 3, s.x, s.y, 56, s.t * 8, 1); else if (s.k === 'fireball') spr(10 + ((s.t * 10 | 0) % 3), s.x, s.y, 110, Math.atan2(s.vy, s.vx) + .75, 1); }
+    for (const e of exps) { const u = e.t / e.d, f = 16 + Math.min(3, u * 4 | 0); spr(f, e.x, e.y, e.r * (1.5 + .5 * u), 0, 1 - u * u); }
+  };
+
+  // MAJIK GAMES brand mark on the menu
+  (function () { const m = document.getElementById('menu'); if (!m || document.getElementById('majikMark')) return; const a = document.createElement('a'); a.id = 'majikMark'; a.href = 'https://majikhub.github.io/'; a.target = '_blank'; a.rel = 'noopener'; a.style.cssText = 'position:absolute;left:50%;bottom:6px;transform:translateX(-50%);opacity:.9;z-index:2'; const i = document.createElement('img'); i.alt = 'MAJIK GAMES'; i.style.cssText = 'height:46px;width:auto;display:block'; i.src = (/github\\.io|localhost|127\\.0\\.0\\.1/.test(location.host) ? '' : 'https://mikemurphy42.github.io/left-for-food/') + 'art/gem/LFF_Majik_Logo_v1.webp'; a.appendChild(i); m.appendChild(a); })();
 
   // ---- swap button + cooldown fill
   swapMagic = function () { const a = own(); if (a.length < 2) { toast('Unlock more Main Magic in the Shop'); return; } cur = a[(a.indexOf(cur) + 1) % a.length]; save.mwCur = cur; persist(); magicBtn(); lock = 0; tryCast(cur); };

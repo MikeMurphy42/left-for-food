@@ -61,3 +61,7 @@
 
 ## v0.9.29
 - 22 more real songs (free CC0, OpenAssets): arena fights 2-5, duel, finale march, map themes 1-4, training, title, shipyard horn, workshop bells, wind canyon, desert sunset, salt flats, mirror marsh, wide desert, canopy trail, forge rhythm, castle title. Now 36 real songs + 10 synth = 46 music choices (step with < > in Settings > Audio Customization > Music). New songs stream from the main site so the Claude copy stays under its file limit.
+
+## v0.9.30
+- Gemini art wired in: spell sprites (energy bolt, fireball, implosion vortex, explosion burst) from LFF_Magic_FX_v1; MAJIK GAMES logo on the game menu (links to the site) and on the MAJIK GAMES hub; hub favicon.
+- Saved and ready for next steps (not in the game yet): 8 new zombies + boss (LFF_Zombie_*_v2), 16 pickup/upgrade icons (LFF_Icon_*_v1), logo/icon files, all in art/gem/.
