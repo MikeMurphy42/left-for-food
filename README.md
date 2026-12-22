@@ -37,3 +37,7 @@ Playwright + Google Chrome headless, phone size 812x375. Only desktop-headless t
 
 ## Planned (not started)
 Different maps/game modes, merging merged fusions, story/quest artwork, more quests/achievements, game-flow polish, free P2P multiplayer (room codes, host migration), character creation + gear, optional rewarded ads, better player art (animations are code-driven, art pieces from Gemini), guns as optional later.
+
+
+## Waves + shop (v0.9.13)
+waves.js wraps newRun/update/gameOver/toMenu. G.wave, G.waveT, G.waveDur, G.waveEnding, G.spent. Shop = state 'shop' (div#shop). Offers use ARTS (artifacts) + cardPool() ability cards. Art direction going forward: Brotato (round, thick outlines, flat bright colors, cartoony VFX); player becomes a limbless round assassin with floating modular knives.
