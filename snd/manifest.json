@@ -1,0 +1,283 @@
+{
+"imp:impact_generic_light": [
+"imp_impact_generic_light_000.ogg",
+"imp_impact_generic_light_001.ogg",
+"imp_impact_generic_light_002.ogg",
+"imp_impact_generic_light_003.ogg",
+"imp_impact_generic_light_004.ogg"
+],
+"imp:impact_metal_light": [
+"imp_impact_metal_light_000.ogg",
+"imp_impact_metal_light_001.ogg",
+"imp_impact_metal_light_002.ogg",
+"imp_impact_metal_light_003.ogg",
+"imp_impact_metal_light_004.ogg"
+],
+"imp:impact_metal_medium": [
+"imp_impact_metal_medium_000.ogg",
+"imp_impact_metal_medium_001.ogg",
+"imp_impact_metal_medium_002.ogg",
+"imp_impact_metal_medium_003.ogg",
+"imp_impact_metal_medium_004.ogg"
+],
+"imp:impact_metal_heavy": [
+"imp_impact_metal_heavy_000.ogg",
+"imp_impact_metal_heavy_001.ogg",
+"imp_impact_metal_heavy_002.ogg",
+"imp_impact_metal_heavy_003.ogg",
+"imp_impact_metal_heavy_004.ogg"
+],
+"imp:impact_plate_light": [
+"imp_impact_plate_light_000.ogg",
+"imp_impact_plate_light_001.ogg",
+"imp_impact_plate_light_002.ogg",
+"imp_impact_plate_light_003.ogg",
+"imp_impact_plate_light_004.ogg"
+],
+"imp:impact_plate_medium": [
+"imp_impact_plate_medium_000.ogg",
+"imp_impact_plate_medium_001.ogg",
+"imp_impact_plate_medium_002.ogg",
+"imp_impact_plate_medium_003.ogg",
+"imp_impact_plate_medium_004.ogg"
+],
+"imp:impact_plate_heavy": [
+"imp_impact_plate_heavy_000.ogg",
+"imp_impact_plate_heavy_001.ogg",
+"imp_impact_plate_heavy_002.ogg",
+"imp_impact_plate_heavy_003.ogg",
+"imp_impact_plate_heavy_004.ogg"
+],
+"imp:impact_punch_medium": [
+"imp_impact_punch_medium_000.ogg",
+"imp_impact_punch_medium_001.ogg",
+"imp_impact_punch_medium_002.ogg",
+"imp_impact_punch_medium_003.ogg",
+"imp_impact_punch_medium_004.ogg"
+],
+"imp:impact_punch_heavy": [
+"imp_impact_punch_heavy_000.ogg",
+"imp_impact_punch_heavy_001.ogg",
+"imp_impact_punch_heavy_002.ogg",
+"imp_impact_punch_heavy_003.ogg",
+"imp_impact_punch_heavy_004.ogg"
+],
+"imp:impact_soft_medium": [
+"imp_impact_soft_medium_000.ogg",
+"imp_impact_soft_medium_001.ogg",
+"imp_impact_soft_medium_002.ogg",
+"imp_impact_soft_medium_003.ogg",
+"imp_impact_soft_medium_004.ogg"
+],
+"imp:impact_soft_heavy": [
+"imp_impact_soft_heavy_000.ogg",
+"imp_impact_soft_heavy_001.ogg",
+"imp_impact_soft_heavy_002.ogg",
+"imp_impact_soft_heavy_003.ogg",
+"imp_impact_soft_heavy_004.ogg"
+],
+"imp:impact_wood_light": [
+"imp_impact_wood_light_000.ogg",
+"imp_impact_wood_light_001.ogg",
+"imp_impact_wood_light_002.ogg",
+"imp_impact_wood_light_003.ogg",
+"imp_impact_wood_light_004.ogg"
+],
+"imp:impact_wood_medium": [
+"imp_impact_wood_medium_000.ogg",
+"imp_impact_wood_medium_001.ogg",
+"imp_impact_wood_medium_002.ogg",
+"imp_impact_wood_medium_003.ogg",
+"imp_impact_wood_medium_004.ogg"
+],
+"imp:impact_bell_heavy": [
+"imp_impact_bell_heavy_000.ogg",
+"imp_impact_bell_heavy_001.ogg",
+"imp_impact_bell_heavy_002.ogg",
+"imp_impact_bell_heavy_003.ogg",
+"imp_impact_bell_heavy_004.ogg"
+],
+"imp:impact_glass_light": [
+"imp_impact_glass_light_000.ogg",
+"imp_impact_glass_light_001.ogg",
+"imp_impact_glass_light_002.ogg",
+"imp_impact_glass_light_003.ogg",
+"imp_impact_glass_light_004.ogg"
+],
+"imp:impact_mining": [
+"imp_impact_mining_000.ogg",
+"imp_impact_mining_001.ogg",
+"imp_impact_mining_002.ogg",
+"imp_impact_mining_003.ogg",
+"imp_impact_mining_004.ogg"
+],
+"rpg:knife_slice": [
+"rpg_knife_slice.ogg",
+"rpg_knife_slice_2.ogg"
+],
+"rpg:draw_knife": [
+"rpg_draw_knife_1.ogg",
+"rpg_draw_knife_2.ogg",
+"rpg_draw_knife_3.ogg"
+],
+"rpg:chop": [
+"rpg_chop.ogg"
+],
+"rpg:handle_coins": [
+"rpg_handle_coins.ogg",
+"rpg_handle_coins_2.ogg"
+],
+"rpg:metal_click": [
+"rpg_metal_click.ogg"
+],
+"rpg:metal_latch": [
+"rpg_metal_latch.ogg"
+],
+"rpg:metal_pot": [
+"rpg_metal_pot_1.ogg",
+"rpg_metal_pot_2.ogg",
+"rpg_metal_pot_3.ogg"
+],
+"rpg:cloth": [
+"rpg_cloth_1.ogg",
+"rpg_cloth_2.ogg",
+"rpg_cloth_3.ogg",
+"rpg_cloth_4.ogg"
+],
+"rpg:cloth_belt": [
+"rpg_cloth_belt.ogg",
+"rpg_cloth_belt_2.ogg"
+],
+"rpg:belt_handle": [
+"rpg_belt_handle_1.ogg",
+"rpg_belt_handle_2.ogg"
+],
+"rpg:footstep": [
+"rpg_footstep_0.ogg",
+"rpg_footstep_1.ogg",
+"rpg_footstep_2.ogg",
+"rpg_footstep_3.ogg",
+"rpg_footstep_4.ogg",
+"rpg_footstep_5.ogg",
+"rpg_footstep_6.ogg",
+"rpg_footstep_7.ogg",
+"rpg_footstep_8.ogg",
+"rpg_footstep_9.ogg"
+],
+"rpg:book_open": [
+"rpg_book_open.ogg"
+],
+"rpg:book_close": [
+"rpg_book_close.ogg"
+],
+"rpg:door_close": [
+"rpg_door_close_1.ogg",
+"rpg_door_close_2.ogg",
+"rpg_door_close_3.ogg",
+"rpg_door_close_4.ogg"
+],
+"rpg:creak": [
+"rpg_creak_1.ogg",
+"rpg_creak_2.ogg",
+"rpg_creak_3.ogg"
+],
+"rpg:drop_leather": [
+"rpg_drop_leather.ogg"
+],
+"ui:click": [
+"ui_click_001.ogg",
+"ui_click_002.ogg",
+"ui_click_003.ogg",
+"ui_click_004.ogg",
+"ui_click_005.ogg"
+],
+"ui:confirmation": [
+"ui_confirmation_001.ogg",
+"ui_confirmation_002.ogg",
+"ui_confirmation_003.ogg",
+"ui_confirmation_004.ogg"
+],
+"ui:select": [
+"ui_select_001.ogg",
+"ui_select_002.ogg",
+"ui_select_003.ogg",
+"ui_select_004.ogg",
+"ui_select_005.ogg",
+"ui_select_006.ogg",
+"ui_select_007.ogg",
+"ui_select_008.ogg"
+],
+"ui:open": [
+"ui_open_001.ogg",
+"ui_open_002.ogg",
+"ui_open_003.ogg",
+"ui_open_004.ogg"
+],
+"ui:close": [
+"ui_close_001.ogg",
+"ui_close_002.ogg",
+"ui_close_003.ogg",
+"ui_close_004.ogg"
+],
+"ui:pluck": [
+"ui_pluck_001.ogg",
+"ui_pluck_002.ogg"
+],
+"ui:bong": [
+"ui_bong_001.ogg"
+],
+"ui:drop": [
+"ui_drop_001.ogg",
+"ui_drop_002.ogg",
+"ui_drop_003.ogg",
+"ui_drop_004.ogg"
+],
+"ui:tick": [
+"ui_tick_001.ogg",
+"ui_tick_002.ogg",
+"ui_tick_004.ogg"
+],
+"ui:toggle": [
+"ui_toggle_001.ogg",
+"ui_toggle_002.ogg",
+"ui_toggle_003.ogg",
+"ui_toggle_004.ogg"
+],
+"ui:error": [
+"ui_error_001.ogg",
+"ui_error_002.ogg",
+"ui_error_003.ogg",
+"ui_error_004.ogg",
+"ui_error_005.ogg",
+"ui_error_006.ogg",
+"ui_error_007.ogg",
+"ui_error_008.ogg"
+],
+"ui:back": [
+"ui_back_001.ogg",
+"ui_back_002.ogg",
+"ui_back_003.ogg",
+"ui_back_004.ogg"
+],
+"ui:question": [
+"ui_question_001.ogg",
+"ui_question_002.ogg",
+"ui_question_003.ogg",
+"ui_question_004.ogg"
+],
+"ui:glass": [
+"ui_glass_001.ogg",
+"ui_glass_002.ogg",
+"ui_glass_003.ogg",
+"ui_glass_004.ogg",
+"ui_glass_005.ogg",
+"ui_glass_006.ogg"
+],
+"ui:scratch": [
+"ui_scratch_001.ogg",
+"ui_scratch_002.ogg",
+"ui_scratch_003.ogg",
+"ui_scratch_004.ogg",
+"ui_scratch_005.ogg"
+]
+}

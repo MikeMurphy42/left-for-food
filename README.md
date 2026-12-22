@@ -45,3 +45,7 @@ waves.js wraps newRun/update/gameOver/toMenu. G.wave, G.waveT, G.waveDur, G.wave
 
 ## Assassin player (v0.9.15)
 assassin.js replaces drawPlayer (juice.js wraps it for squash/stretch). Knife state in K (orbit, list, slashes); G.kn knife count, G.kdmg damage mult, G.kspd attack speed mult. Pieces: art/asn/*.webp cut from the Gemini sheet (magenta key). Next: more knife types, 4-way knife swing variants, hurt/death polish, cartoony VFX pass, closed arena.
+
+
+## Sounds (v0.9.16)
+sfxlib.js wraps sfx(): each sound kind maps to a category (CATS) and plays a Kenney CC0 sample family from snd/manifest.json, or the old synth. Sound tester in the dev menu. Credit: Kenney.nl (CC0, not required). Music: tavern/medieval CC0 tracks (RandomMind on OpenGameArt) still to add; opengameart.org is not reachable from the build workspace.
