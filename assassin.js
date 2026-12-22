@@ -101,10 +101,10 @@
     const bodyY = bBot - 2 + Math.abs(Math.sin(w)) * 0;
     if (view === 's') {
       const fx = flip, bx = Math.sin(w) * 13 * pm; dimg(boot, -bx * fx - 3 * fx, -hopL, .5, 1, bs, fx); dimg(boot, bx * fx + 3 * fx, -hopR, .5, 1, bs, fx);
-      dimg(body, 0, bodyY, .5, 1, S, flip); dimg(hood, 3 * flip, hy + hood.height * S, .5, 1, S, flip);
+      dimg(body, 0, bodyY, .5, 1, S, flip); dimg(hood, 3 * flip, hy, .5, 1, S, flip);
     } else {
       dimg(boot, -21, -hopL, .5, 1, bs, -1); dimg(boot, 21, -hopR, .5, 1, bs, 1);
-      dimg(body, 0, bodyY, .5, 1, S, 1); dimg(hood, 0, hy + hood.height * S, .5, 1, S, 1);
+      dimg(body, 0, bodyY, .5, 1, S, 1); dimg(hood, 0, hy, .5, 1, S, 1);
     }
     return {bTop, bh, bw};
   }

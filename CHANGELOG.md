@@ -22,3 +22,7 @@
 
 ## v0.9.19
 - Exit button now returns to the MAJIK GAMES hub (https://majikhub.github.io/) when played on GitHub Pages.
+
+## v0.9.20
+- FIX: player hood was drawn ~100px too low and covered the body; head, body and boots now line up in all facings.
+- Audio customization: new Music tab with Main menu music, In-game background music and Battle music (blank = keep the background; switches to battle music when it gets hectic). Default song row kept.

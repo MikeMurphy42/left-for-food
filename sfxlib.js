@@ -59,9 +59,26 @@
   boom = function (x, y, r, dmg, o) { _bm(x, y, r, dmg, o); if (window.CURK && typeof boomQ !== 'undefined' && boomQ.length) boomQ[boomQ.length - 1].sp = window.CURK; };
   const _br = boomRun;
   boomRun = function (e) { window.__bk = e.sp || null; _br(e); window.__bk = null; };
+
+  // ---- music slots: menu / in-game / battle (battle blank = keep playing the background)
+  const MK = 'lff_mus'; let MSEL = {}; try { MSEL = JSON.parse(localStorage.getItem(MK) || '{}') || {}; } catch (e) {}
+  const mSave = () => { try { localStorage.setItem(MK, JSON.stringify(MSEL)); } catch (e) {} };
+  const SONGL = ['dusk', 'ember', 'frontier', 'hollow', 'sunrise', 'battle', 'crypt', 'mystic', 'arcane', 'tavern'];
+  const SONGN = {dusk: '1 Dusk', ember: '2 Ember', frontier: '3 Frontier', hollow: '4 Hollow', sunrise: '5 Sunrise', battle: 'Old: Battle', crypt: 'Old: Crypt', mystic: 'Old: Mystic', arcane: 'Old: Arcane', tavern: 'Old: Tavern'};
+  let inBattle = false, pvT = null, pvU = 0;
+  const _mt = musicTick;
+  musicTick = function (dt) {
+    const base = save.set.track, st = G.state; let eff = MSEL.play || base;
+    if (st === 'menu') eff = MSEL.menu || base;
+    else if (MSEL.battle) { if (MUS.inten > .55) inBattle = true; else if (MUS.inten < .35) inBattle = false; if (inBattle && st !== 'shop') eff = MSEL.battle; } else inBattle = false;
+    if (pvT && performance.now() < pvU) eff = pvT; else pvT = null;
+    save.set.track = eff; try { _mt(dt); } finally { save.set.track = base; }
+  };
+  function mStep(key, d) { const L = key === 'battle' ? ['', ...SONGL] : ['', ...SONGL]; let i = L.indexOf(MSEL[key] || ''); i = (i + d + L.length) % L.length; MSEL[key] = L[i]; mSave(); const t = L[i] || (key === 'battle' ? '' : save.set.track); if (t) { pvT = t; pvU = performance.now() + 9000; initAudio(); if (typeof unlockAudio === 'function') unlockAudio(); } }
+  const mName = (key) => MSEL[key] ? SONGN[MSEL[key]] : (key === 'battle' ? 'Off (keep background)' : 'Default song');
   // ---- AUDIO CUSTOMIZATION panel (opened from Settings): pick a section, then step through sounds with < > and hear each one at once
-  const SECTIONS = ['Player', 'Zombies', 'Knives', 'Blasts', 'Spells', 'Songs'];
-  const SONGS = ['dusk', 'ember', 'frontier', 'hollow', 'sunrise'], SONGN = {dusk: '1 Dusk', ember: '2 Ember', frontier: '3 Frontier', hollow: '4 Hollow', sunrise: '5 Sunrise'};
+  const SECTIONS = ['Music', 'Player', 'Zombies', 'Knives', 'Blasts', 'Spells'];
+  const SONGS = ['dusk', 'ember', 'frontier', 'hollow', 'sunrise'];
   const famName = f => f.split(':')[1].replace(/^impact_/, '').replace(/_/g, ' ');
   const optList = () => ['synth', 'off'].concat(Object.keys(FAM));
   const optLabel = o => o === 'synth' ? 'Original sound' : o === 'off' ? 'Silent' : famName(o) + ' (' + ({imp: 'impact', rpg: 'rpg', ui: 'menu'}[o.split(':')[0]]) + ')';
@@ -74,12 +91,14 @@
     _sfx(slot.kinds[0] === 'sweep' ? 'slash' : slot.kinds[0], 1);
   }
   function step(slot, d) { const l = optList(); let i = l.indexOf(choice(slot)); if (i < 0) i = 0; i = (i + d + l.length) % l.length; sel[slot.id] = l[i]; save_(); if (FAM[l[i]]) loadFam(l[i]); preview(slot); }
-  let secNow = 'Player', spNow = null;
+  let secNow = 'Music', spNow = null;
   function render() {
     const d = document.getElementById('audT'); if (!d) return; const body = d.querySelector('.ab'); let h = '';
     const row = (id, label, val) => '<div class="r"><b>' + label + '</b><button data-s="' + id + '" data-d="-1">&#9664;</button><span class="v">' + val + '</span><button data-s="' + id + '" data-d="1">&#9654;</button><button data-p="' + id + '" class="pl">PLAY</button></div>';
-    if (secNow === 'Songs') {
-      h += '<div class="r"><b>Background song (menu and in-game use the same song for now)</b><button data-song="-1">&#9664;</button><span class="v">' + (SONGN[save.set.track] || '1 Dusk') + '</span><button data-song="1">&#9654;</button></div>';
+    if (secNow === 'Music') {
+      const mrow = (key, label) => '<div class="r"><b>' + label + '</b><button data-mk="' + key + '" data-d="-1">&#9664;</button><span class="v">' + mName(key) + '</span><button data-mk="' + key + '" data-d="1">&#9654;</button></div>';
+      h += '<div class="r"><b>Default song (used when a slot below says Default)</b><button data-song="-1">&#9664;</button><span class="v">' + (SONGN[save.set.track] || '1 Dusk') + '</span><button data-song="1">&#9654;</button></div>';
+      h += mrow('menu', 'Main menu music') + mrow('play', 'In-game background music') + mrow('battle', 'Battle music (plays when it gets hectic)');
     } else if (secNow === 'Spells') {
       const sl = spellList(); if (!spNow) spNow = sl[0][0];
       h += '<select id="audSp">' + sl.map(x => '<option value="' + x[0] + '"' + (x[0] === spNow ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>';
@@ -88,6 +107,7 @@
     body.innerHTML = h;
     body.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const id = b.dataset.s, s = SLOTS[id] || (() => { const m = id.split('.'); return spSlot(m[1], m[2]); })(); step(s, +b.dataset.d); render(); });
     body.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const id = b.dataset.p; preview(SLOTS[id]); });
+    body.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { mStep(b.dataset.mk, +b.dataset.d); render(); });
     body.querySelectorAll('[data-song]').forEach(b => b.onclick = () => { const i = SONGS.indexOf(save.set.track); save.set.track = SONGS[(i + (+b.dataset.song) + SONGS.length) % SONGS.length]; persist(); if (typeof updOpts === 'function') updOpts(); initAudio(); if (typeof unlockAudio === 'function') unlockAudio(); render(); });
     const sp = body.querySelector('#audSp'); if (sp) sp.onchange = () => { spNow = sp.value; render(); };
   }
@@ -102,7 +122,7 @@
     const tabs = () => d.querySelectorAll('[data-sec]').forEach(b => b.classList.toggle('on', b.dataset.sec === secNow));
     d.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { secNow = b.dataset.sec; tabs(); render(); });
     document.getElementById('audX').onclick = () => { d.classList.remove('on'); if (wasMenu) show('settings', true); };
-    document.getElementById('audRs').onclick = () => { sel = {}; save_(); preload(); render(); };
+    document.getElementById('audRs').onclick = () => { sel = {}; MSEL = {}; mSave(); save_(); preload(); render(); };
     tabs(); render();
     const grid = document.querySelector('#setBox .setgrid:last-of-type');
     if (grid && !document.getElementById('optAud')) { grid.insertAdjacentHTML('beforebegin', '<div class="setgrid"><button class="mini" id="optAud" style="grid-column:1/-1">AUDIO CUSTOMIZATION &#9654;</button></div>'); document.getElementById('optAud').onclick = () => { initAudio(); wasMenu = true; show('settings', false); secNow = secNow || 'Player'; d.classList.add('on'); render(); }; }
