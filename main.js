@@ -525,7 +525,7 @@ function render() {
     const u = f.t / f.d;
     if (f.k === 'smoke') { const s2 = f.s0 + (f.s1 - f.s0) * u, a = f.a * (u < .15 ? u / .15 : 1 - (u - .15) / .85); ctx.globalAlpha = Math.max(0, a); ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot + u * .6); ctx.drawImage((f.dark && IMG[f.img + '_d']) || IMG[f.img], -s2 / 2, -s2 / 2, s2, s2); ctx.restore(); ctx.globalAlpha = 1; }
     else if (f.k === 'deb') { ctx.globalAlpha = u > .7 ? (1 - u) / .3 : 1; ctx.fillStyle = f.col; ctx.save(); ctx.translate(f.x, f.y - f.h); ctx.rotate(f.rot); ctx.fillRect(-f.sz / 2, -f.sz / 3, f.sz, f.sz * .66); ctx.restore(); ctx.globalAlpha = 1; }
-    else if (f.k === 'txt') { ctx.globalAlpha = 1 - u * u; ctx.font = '900 ' + f.sz + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(f.str, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(f.str, f.x, f.y); ctx.globalAlpha = 1; }
+    else if (f.k === 'txt') { ctx.globalAlpha = 1 - u * u; ctx.font = '900 ' + Math.round(f.sz * (1 + .6 * Math.max(0, 1 - u * 7))) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(f.str, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(f.str, f.x, f.y); ctx.globalAlpha = 1; }
   }
   // screen space: vignette, damage
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(vigC, 0, 0, W, H);
