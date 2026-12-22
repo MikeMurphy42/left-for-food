@@ -74,3 +74,6 @@
 
 ## v0.9.32
 - STORY mode: route screen with 7 stops (hold-out, journey, boss hunt with compass arrow, explosive horde), 12 diary notes, 3 endings. Art slots ready for Gemini pictures.
+
+## v0.9.33
+- Route screen: ENDLESS and KILL 500 (defend until 500 kills) modes; route list scrolls on short phones.
