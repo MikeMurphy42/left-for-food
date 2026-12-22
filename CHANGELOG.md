@@ -26,3 +26,9 @@
 ## v0.9.20
 - FIX: player hood was drawn ~100px too low and covered the body; head, body and boots now line up in all facings.
 - Audio customization: new Music tab with Main menu music, In-game background music and Battle music (blank = keep the background; switches to battle music when it gets hectic). Default song row kept.
+
+## v0.9.21
+- Harder: zombies have more health (and more per wave), spawn faster and hit harder. A player with no upgrades standing still now dies in about 2-3 minutes.
+- Orbiting spells circle 40% farther from the player; helper sprites orbit wider too.
+- Helper sprites are summoned one at a time (summon ring + flash) and wind up visibly (glow swells, ring closes in) before each shot.
+- Aura: slow faint ring every ~1.6s and a slow soft glow instead of fast pulsing.

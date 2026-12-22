@@ -294,7 +294,7 @@ function runPart(k, i, p, L, mm, A, dt) {
       if (any && !p.quiet) sfx('zap', .8); break;
     }
     case 'orbit': {
-      abT[key + 'a'] = (abT[key + 'a'] || 0) + dt * p.spd; const rad = p.rad * (1 + .05 * (L - 1)) * (p.wob ? 1 + p.wob * Math.sin(G.t * 2.2) : 1), os = [];
+      abT[key + 'a'] = (abT[key + 'a'] || 0) + dt * p.spd; const rad = p.rad * 1.4 * (1 + .05 * (L - 1)) * (p.wob ? 1 + p.wob * Math.sin(G.t * 2.2) : 1), os = [];
       for (let q = 0; q < n; q++) { const a = abT[key + 'a'] + q / n * 6.283, o = {x: P.x + Math.cos(a) * rad, y: P.y - 30 + Math.sin(a) * rad * .8, a, kind: p.kind || 'blade', c: A.c}; os.push(o); ORB.push(o); }
       if (dm > 0) for (const o of os) for (const z of Zs) { if (z.dead || z.hitT > 0) continue; if ((z.x - o.x) ** 2 + (z.y - 26 - o.y) ** 2 < (z.r + 16) ** 2) { hitZ(z, dm, p.st, Math.cos(o.a + 1.57) * 140, Math.sin(o.a + 1.57) * 100); z.hitT = p.hit || .35; sparks(o.x, o.y, 3, A.rgba, 180); sfx('ping', .4); } }
       const sh = p.shoot || p.zap;
@@ -308,7 +308,7 @@ function runPart(k, i, p, L, mm, A, dt) {
       break;
     }
     case 'aura': {
-      window.AURA_NOW = Math.max(window.AURA_NOW || 0, rr); const tk = p.tick || .25; if (!cdOK(key, tk)) break; fx({k: 'ring', x: P.x, y: P.y, r0: rr - 6, r1: rr + 4, d: .3, col: hexA(A.c, .5), w: 3});
+      window.AURA_NOW = Math.max(window.AURA_NOW || 0, rr); const tk = p.tick || .25; if (cdOK(key + 'vis', 1.6)) fx({k: 'ring', x: P.x, y: P.y, r0: rr * .96, r1: rr * 1.0, d: .9, col: hexA(A.c, .28), w: 2}); if (!cdOK(key, tk)) break;
       for (const z of Zs) if (!z.dead && (z.x - P.x) ** 2 + (z.y - P.y) ** 2 < rr * rr) { hitZ(z, p.dps * tk * mm * ls, p.st, 0, 0, true); if (p.curse) curseZ(z, p.curse, mm, L); if (p.heal) healP(p.heal * tk); }
       if (Math.random() < .4) fx({k: 'glow', x: P.x, y: P.y - 20, s: rr * 2, d: .3, col: hexA(A.c, 1)});
       break;
@@ -347,7 +347,7 @@ function runPart(k, i, p, L, mm, A, dt) {
       if (GW.length < 8) GW.push({x, y, r: rr, t: 0, dur: p.dur, pull: p.pull, dps: p.dps * mm * ls, st: p.st, end: p.end && {r: p.end.r, dmg: p.end.dmg * mm * ls}, curse: p.curse, mm, L, col: A.c, tk: 0}); sfx('alarm', .4); break;
     }
     case 'minion': {
-      const have0 = MIN.filter(m => m.key === key).length; for (let q = have0; q < n && MIN.length < 14; q++) MIN.push({key, k, q, x: P.x + R(-30, 30), y: P.y - 40, t: R(0, 3), cd: R(0, 1)});
+      const have0 = MIN.filter(m => m.key === key).length; if (have0 < n && MIN.length < 14 && cdOK(key + 'sm', 1.8)) { const q = have0; MIN.push({key, k, q, x: P.x, y: P.y - 40, t: R(0, 3), cd: .8, born: 0, chg: 0}); fx({k: 'ring', x: P.x, y: P.y - 50, r0: 10, r1: 70, d: .45, col: hexA(A.c, .8), w: 4}); fx({k: 'glow', x: P.x, y: P.y - 50, s: 120, d: .45, col: hexA(A.c, 1)}); sfx('level', .25); }
       for (const m of MIN) { if (m.key !== key) continue; m.p = p; m.dm = dm; m.mm = mm; m.col = A.c; m.n = n; m.cdv = cd; }
       break;
     }
@@ -396,10 +396,10 @@ function updateGW(dt) {
 function updateMin(dt) {
   for (let i = MIN.length - 1; i >= 0; i--) { const m = MIN[i];
     if (!ab[m.k] || !m.p || m.q >= m.n) { MIN.splice(i, 1); continue; }
-    m.t += dt; const slot = m.q / Math.max(1, m.n) * 6.283 + m.t * .8, tx = P.x + Math.cos(slot) * (m.p.rad || 80), ty = P.y - 50 + Math.sin(slot) * (m.p.rad || 80) * .6 - 10 * Math.sin(m.t * 3);
+    m.t += dt; const slot = m.q / Math.max(1, m.n) * 6.283 + m.t * .8, tx = P.x + Math.cos(slot) * (m.p.rad || 80) * 1.3, ty = P.y - 50 + Math.sin(slot) * (m.p.rad || 80) * 1.3 * .6 - 10 * Math.sin(m.t * 3);
     m.x += (tx - m.x) * Math.min(1, dt * 5); m.y += (ty - m.y) * Math.min(1, dt * 5);
-    m.cd -= dt; if (m.cd <= 0) { const z = nearestZ(m.x, m.y, 460); if (z) { m.cd = m.cdv; const a2 = Math.atan2(z.y - 26 - m.y, z.x - m.x), sp = 560; fx({k: 'glow', x: m.x, y: m.y, s: 50, d: .15, col: hexA(m.col, 1)});
-        if (PR.length < 240) PR.push({x: m.x, y: m.y, vx: Math.cos(a2) * sp, vy: Math.sin(a2) * sp, sp, t: 0, life: 1.1, dmg: m.dm, pierce: m.p.pierce || 0, hit: new Set(), boom: m.p.boom, home: m.p.home, st: m.p.st, col: m.col, size: .9, mm: m.mm, ls: 1, k: m.k, rev: false}); sfx('ping', .2); } else m.cd = .2; } }
+    m.born += dt; m.cd -= dt; if (m.chg > 0) { m.chg -= dt; if (m.chg > 0) continue; m.cd = m.cdv; const z = nearestZ(m.x, m.y, 520); if (z) { const a2 = Math.atan2(z.y - 26 - m.y, z.x - m.x), sp = 560; fx({k: 'glow', x: m.x, y: m.y, s: 50, d: .15, col: hexA(m.col, 1)});
+        if (PR.length < 240) PR.push({x: m.x, y: m.y, vx: Math.cos(a2) * sp, vy: Math.sin(a2) * sp, sp, t: 0, life: 1.1, dmg: m.dm, pierce: m.p.pierce || 0, hit: new Set(), boom: m.p.boom, home: m.p.home, st: m.p.st, col: m.col, size: .9, mm: m.mm, ls: 1, k: m.k, rev: false}); sfx('ping', .2); } continue; } if (m.cd <= 0 && m.born > .7) { if (nearestZ(m.x, m.y, 460)) m.chg = .45; else m.cd = .2; } }
 }
 function updateMines(dt) {
   for (let i = MINE.length - 1; i >= 0; i--) { const m = MINE[i]; m.t += dt; let trig = false;
@@ -434,7 +434,10 @@ function drawAbilFx() {
     ctx.closePath(); ctx.fill(); ctx.restore();
   }
   for (const m of MINE) { const pl = .6 + .4 * Math.sin(m.t * 6); ctx.globalAlpha = .5 * pl; ctx.drawImage(glowTex(hexA(m.col, 1)), m.x - 26, m.y - 14, 52, 28); ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(m.x, m.y, 3.5, 0, 6.283); ctx.fill(); }
-  for (const m of MIN) { ctx.globalAlpha = .8; ctx.drawImage(glowTex(hexA(m.col, 1)), m.x - 28, m.y - 28, 56, 56); ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(m.x, m.y, 6, 0, 6.283); ctx.fill(); ctx.fillStyle = hexA(m.col, 1); ctx.beginPath(); ctx.arc(m.x, m.y, 3.5, 0, 6.283); ctx.fill(); }
+  for (const m of MIN) { const ch = m.chg > 0 ? 1 - m.chg / .45 : 0, bn = Math.min(1, m.born / .5), gs = (56 + 70 * ch) * (.4 + .6 * bn), bob = Math.sin(m.t * 4) * 2;
+    ctx.globalAlpha = .55 + .4 * ch; ctx.drawImage(glowTex(hexA(m.col, 1)), m.x - gs / 2, m.y + bob - gs / 2, gs, gs); ctx.globalAlpha = 1;
+    if (ch > 0) { ctx.strokeStyle = hexA(m.col, .9 * ch); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(m.x, m.y + bob, 46 * (1 - ch) + 12, 0, 6.283); ctx.stroke(); }
+    const rs = (6 + 4 * ch) * (.4 + .6 * bn); ctx.fillStyle = ch > .5 ? '#fff6c8' : '#fff'; ctx.beginPath(); ctx.arc(m.x, m.y + bob, rs, 0, 6.283); ctx.fill(); ctx.fillStyle = hexA(m.col, 1); ctx.beginPath(); ctx.arc(m.x, m.y + bob, rs * .58, 0, 6.283); ctx.fill(); }
   for (const w of GW) { const pulse = 1 + .08 * Math.sin(w.t * 10); ctx.globalAlpha = .35; ctx.drawImage(glowTex(hexA(w.col, 1)), w.x - w.r, w.y - w.r * .7, w.r * 2, w.r * 1.4); ctx.globalAlpha = 1; }
 }
 function drawAbilDark() {

@@ -120,7 +120,7 @@
     // shadow
     ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(0, -2, 52, 16, 0, 0, 6.283); ctx.fill();
     // aura glow
-    if (window.AURA > 0 && !dead) { const gr = Math.max(120, Math.min(window.AURA * .8, 220)), pl = .85 + .15 * Math.sin(G.t * 5); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -58, gr * .15, 0, -58, gr * pl); g.addColorStop(0, 'rgba(190,150,255,.0)'); g.addColorStop(.7, 'rgba(190,150,255,.22)'); g.addColorStop(1, 'rgba(190,150,255,0)'); ctx.fillStyle = g; ctx.fillRect(-gr * 1.2, -58 - gr * 1.2, gr * 2.4, gr * 2.4); ctx.restore(); }
+    if (window.AURA > 0 && !dead) { const gr = Math.max(120, Math.min(window.AURA * .8, 220)), pl = .93 + .07 * Math.sin(G.t * 1.3); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -58, gr * .15, 0, -58, gr * pl); g.addColorStop(0, 'rgba(190,150,255,.0)'); g.addColorStop(.7, 'rgba(190,150,255,.22)'); g.addColorStop(1, 'rgba(190,150,255,0)'); ctx.fillStyle = g; ctx.fillRect(-gr * 1.2, -58 - gr * 1.2, gr * 2.4, gr * 2.4); ctx.restore(); }
     if (dead) { const u = Math.min(1, (P.dieT || 0) / .5); ctx.rotate(u * 1.45 * (flip)); ctx.scale(1 + .1 * u, 1 - .15 * u); }
     const c = {x: 0, y: -58};
     // knives behind (upper half of orbit)
