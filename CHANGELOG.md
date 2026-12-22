@@ -51,3 +51,6 @@
 
 ## v0.9.26
 - Shop: Lightning weapon icon fixed. Full check: 150 s run with all six weapons swapping, no errors, no slowdowns.
+
+## v0.9.27
+- Developer options: Main Magic unlock all / max all / reset, +100,000 gold, set gold to 0, reset upgrades, reset character to 0. The old Unlock / Max / Lock everything buttons now include Main Magic.

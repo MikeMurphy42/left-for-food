@@ -167,5 +167,24 @@
       else { const c = Math.round((80 + w.price * .5) * L); body.appendChild(row({ic: w.ic, nm: w.nm, ds: w.ds + '  Damage ' + Math.round(dmgOf(k)) + ', every ' + cdOf(k).toFixed(1) + 's.', tag: L >= 5 ? 'MAX' : 'LV ' + L, bar: L / 5, col: w.col, btn: L >= 5 ? 'MAX' : 'UPGRADE ' + c, can: L < 5 && save.gold >= c, fn: buy(c, () => { save.mw[k] = L + 1; })})); }
     }
   };
+
+  // ---- developer panel extras (testing): Main Magic unlock/max/reset, gold set, reset upgrades/character
+  (function () {
+    const first = document.querySelector('#dev [data-d="unlockAll"]'); if (!first) return;
+    const host = first.parentNode;
+    const mk = (txt, fn) => { const b = document.createElement('button'); b.textContent = txt; b.className = first.className; b.onclick = () => { fn(); dvDone(txt); }; host.appendChild(b); };
+    const _ua = DV.unlockAll, _ma = DV.maxAll, _la = DV.lockAll;
+    DV.unlockAll = function () { for (const k of ORDER) save.mw[k] = save.mw[k] || 1; _ua(); };
+    DV.maxAll = function () { for (const k of ORDER) save.mw[k] = 5; _ma(); };
+    DV.lockAll = function () { save.mw = {bolt: 1}; cur = 'bolt'; save.mwCur = 'bolt'; magicBtn(); _la(); };
+    const zeroPK = () => { for (const k in save.PK) save.PK[k] = 0; };
+    mk('Main Magic: unlock all (Lv 1)', () => { for (const k of ORDER) save.mw[k] = save.mw[k] || 1; });
+    mk('Main Magic: max all (Lv 5)', () => { for (const k of ORDER) save.mw[k] = 5; });
+    mk('Main Magic: reset to bolt only', () => { save.mw = {bolt: 1}; cur = 'bolt'; save.mwCur = 'bolt'; magicBtn(); });
+    mk('+100,000 gold', () => { save.gold += 100000; });
+    mk('Set gold to 0', () => { save.gold = 0; });
+    mk('Reset upgrades (perks, spells, guns, magic)', () => { zeroPK(); save.W = {pistol: 1}; save.WA = {}; save.AB = {lightning: 1}; save.AL = {}; save.EV = {}; save.FU = {}; save.mw = {bolt: 1}; cur = 'bolt'; save.mwCur = 'bolt'; magicBtn(); });
+    mk('Reset character to 0 (keeps best time)', () => { zeroPK(); save.gold = 0; save.gems = 0; save.W = {pistol: 1}; save.WA = {}; save.AB = {lightning: 1}; save.AL = {}; save.EV = {}; save.FU = {}; save.mw = {bolt: 1}; cur = 'bolt'; save.mwCur = 'bolt'; magicBtn(); });
+  })();
   window.__mm = {cast: tryCast, cds: () => cds, cur: () => cur, set: k => { cur = k; }};
 })();
