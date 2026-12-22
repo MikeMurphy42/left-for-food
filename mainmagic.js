@@ -200,6 +200,7 @@
     const zeroPK = () => { for (const k in save.PK) save.PK[k] = 0; };
     const skipTo = n => { if (!(typeof G !== 'undefined' && G.state === 'play' && G.wave)) { toast('Start a run first'); return; } G.wave = n - 1; G.waveT = G.waveDur + 1; };
     mk('Skip to wave 5 (boss wave)', () => skipTo(5)); mk('Skip to wave 10 (boss wave)', () => skipTo(10)); mk('Skip to wave 15', () => skipTo(15));
+    mk('Story: unlock all stops', () => window.__story && window.__story.unlockAll());
     mk('Main Magic: unlock all (Lv 1)', () => { for (const k of ORDER) save.mw[k] = save.mw[k] || 1; });
     mk('Main Magic: max all (Lv 5)', () => { for (const k of ORDER) save.mw[k] = 5; });
     mk('Main Magic: reset to bolt only', () => { save.mw = {bolt: 1}; cur = 'bolt'; save.mwCur = 'bolt'; magicBtn(); });
@@ -225,7 +226,7 @@
     if (G.waveEnding && !lastEnd) { lastEnd = true; flash('rgba(255,200,60,.65)'); banner('WAVE ' + G.wave + ' CLEARED!'); G.hitStop = Math.max(G.hitStop, .25); for (let i = 0; i < 14; i++) fx({k: 'spk', x: P.x + R(-40, 40), y: P.y - 40, vx: R(-300, 300), vy: R(-420, -120), d: R(.5, .9), col: 'rgba(255,215,80,1)'}); }
     if (!G.waveEnding) lastEnd = false;
     // 2 boss on every 5th wave
-    if (G.wave && G.wave % 5 === 0 && !bossW[G.wave] && G.waveT > 1.5 && !G.waveEnding) { bossW[G.wave] = 1; G.nextBoss = G.t; banner('BOSS WAVE!', '#ff6a6a'); flash('rgba(255,40,40,.5)'); shake(.6); sfx('alarm', .8); }
+    if (G.wave && G.wave % 5 === 0 && !ST.on && !bossW[G.wave] && G.waveT > 1.5 && !G.waveEnding) { bossW[G.wave] = 1; G.nextBoss = G.t; banner('BOSS WAVE!', '#ff6a6a'); flash('rgba(255,40,40,.5)'); shake(.6); sfx('alarm', .8); }
     // 3 kill streak
     streakT -= dt; if (streakT <= 0) { if (streak >= 10) textFx(P.x, P.y - 130, 'STREAK ' + streak + ' ENDED', '#aaa', 13); streak = 0; }
     // 4 level-up vacuum: all XP flies to you
@@ -282,6 +283,7 @@
   };
   const ZI = {}; for (const k in ZV) { const im = new Image(); im.src = ZBASE + k + '_v2.webp'; ZI[k] = im; }
   const goo = [], fallen = [];
+  const applySkin = (z, k) => { const v = ZV[k]; z.skin = k; z.hp *= v.hp; z.max *= v.hp; z.spd *= v.spd; z.r = v.r; z.dmg *= v.dmg; z.sk = {heal: R(0, 2), spit: R(1, 3)}; };
   const _sp = spawnZ;
   spawnZ = function () {
     const n = Zs.length; _sp.apply(this, arguments);
@@ -290,8 +292,7 @@
     const w = G.wave || 1; if (w < 2 || z.type === 'brute') return;
     if (Math.random() > Math.min(.45, .08 + .04 * w)) return;
     const pool = Object.keys(ZV).filter(k => k !== 'boss' && ZV[k].w <= w + 0 && ZV[k].w >= 2); if (!pool.length) return;
-    const k = pool[Math.random() * pool.length | 0], v = ZV[k];
-    z.skin = k; z.hp *= v.hp; z.max *= v.hp; z.spd *= v.spd; z.r = v.r; z.dmg *= v.dmg; z.sk = {heal: R(0, 2), spit: R(1, 3)};
+    applySkin(z, pool[Math.random() * pool.length | 0]);
   };
   const _dz2 = drawZombie;
   drawZombie = function (z) {
@@ -352,6 +353,128 @@
     const seen = {}; let tipT = 0;
     const _u6 = update; update = function (dt) { _u6(dt); lh.style.opacity = G.state === 'play' && P.hp / P.max < .3 ? (.55 + .45 * Math.sin(G.t * 7)) : 0; if (G.state !== 'play') return; tipT -= dt; if (tipT > 0) return; for (const z of Zs) { if (z.skin && !seen[z.skin] && TIP[z.skin]) { const d = Math.hypot(z.x - P.x, z.y - P.y); if (d < 700) { seen[z.skin] = 1; try { const o = JSON.parse(localStorage.getItem('lff_tips') || '{}'); if (o[z.skin]) continue; o[z.skin] = 1; localStorage.setItem('lff_tips', JSON.stringify(o)); } catch (e) {} toast(TIP[z.skin]); tipT = 4; break; } } } };
   })();
+
+
+  // ===== STORY MODE (STORY.md): route of 7 stops, map types, diary notes, endings =====
+  let ST = {on: false};
+  const STOPS = [
+    {nm: 'Steel Yard Lot', ty: 'hold', t: 60, wave: 2, tag: 'HOLD OUT', intro: ['Night shift. The buses just left without you.', 'DISPATCH: "I hear you, kid. Hold that spot for 60 seconds while I lock your signal."'], outro: ['DISPATCH: "Got you. Head for the bus depot, there might be a ride."']},
+    {nm: 'Gary Bus Depot', ty: 'journey', goal: 7000, wave: 3, tag: 'JOURNEY', intro: ['Walk through the depot and find that bus.', 'DISPATCH: "Keep moving. Standing still gets you eaten."'], outro: ['The last bus is empty. Someone planned this.']},
+    {nm: 'St. Luke Hospital', ty: 'boss', hp: 1, wave: 4, tag: 'BOSS HUNT', intro: ['The hospital. The goo came from here.', 'DISPATCH: "Something big is walking around in there. Find it. Follow the arrow."'], outro: ['The scientist runs off, still growing. He is not done.']},
+    {nm: 'Skyway Overpass', ty: 'journey', goal: 9000, wave: 5, tag: 'JOURNEY', intro: ['The highway out of town. Runners and spitters.', 'DISPATCH: "Reach the next exit. Do not stop for the noise."'], outro: ['You made it off the Skyway. The mall is ahead.']},
+    {nm: 'Calumet Mall', ty: 'horde', t: 60, wave: 6, tag: 'EXPLOSIVE HORDE', intro: ['The mall. Something is rattling the doors.', 'DISPATCH: "Bloaters and runners. Pop them early. Hold 60 seconds."'], outro: ['The doors hold. Barely. Time to end this at the lab.']},
+    {nm: 'Ironlake Lab', ty: 'boss', hp: 1.8, wave: 7, tag: 'FINAL BOSS', intro: ['The lab. Dr. Halloran, fully grown.', 'DISPATCH: "Take him down. The ferry leaves at dawn."'], outro: ['The Glow goes quiet. The lake is right there.']},
+    {nm: 'Lakeshore Ferry', ty: 'end', tag: 'THE ENDING'}
+  ];
+  const NOTES = [
+    'Memo: Batch 7 of the Glow is NOT approved for outdoor storage. - Dr. H.', 'Dock log: 14 pallets of "fertilizer". Nobody told us it glows.',
+    'Bus schedule: Evacuation 11:40 PM. Staff only. Do not announce.', 'Scrawled on a wall: They KNEW. The buses were booked a week ago.',
+    'Nurse Joy: Patients keep asking for the green juice. Please send help.', 'Halloran tested it on himself. He says he feels amazing. He looks worse.',
+    'Radio log: Skyway closed. Whatever is out there likes noise.', 'A driver wrote: The Glow fades the farther you get from the lab. Keep moving.',
+    'Mall PA tape: Sale on bloater repellent! Just kidding. Nobody was ready.', 'Fireman Dale: Tell my wife the chili recipe is in the drawer.',
+    'Freezer sticker: CURE. Do not drink. Dale, that means you.', 'Halloran, last tape: I only wanted bigger tomatoes.'
+  ];
+  const ENDS = {
+    burn: ['YOU BURN THE LAB', 'The lab goes up in green fire. The ferry horn blows. Your powers fade, but so does the Glow. Gary will rebuild.'],
+    cure: ['YOU TAKE THE CURE', 'You carry the cure across the lake. It takes years, but the city slowly wakes up. Your powers fade a little more each day.'],
+    keep: ['YOU KEEP THE GLOW', 'You stay powerful, and you stay in Gary. Someone has to look after the Night. The Glow hums softly in your hands.']
+  };
+
+  // Planned Gemini art slots (shown only once the file exists on GitHub)
+  const SART = {route: 'LFF_Story_RouteMap_v1', dispatch: 'LFF_Story_Dispatch_v1', halloran: 'LFF_Story_Halloran_v1', note: 'LFF_Story_Note_v1', end_burn: 'LFF_Story_EndBurn_v1', end_cure: 'LFF_Story_EndCure_v1', end_keep: 'LFF_Story_EndKeep_v1'};
+  for (let i = 1; i <= 6; i++) SART['bg' + i] = 'LFF_Story_Stage' + i + '_v1';
+  const artURL = k => (/github\.io|localhost|127\.0\.0\.1/.test(location.host) ? '' : 'https://mikemurphy42.github.io/left-for-food/') + 'art/gem/' + SART[k] + '.webp';
+  const artImg = (k, css) => { const im = new Image(); im.style.cssText = css + ';display:none'; im.onload = () => { im.style.display = 'block'; }; im.onerror = () => im.remove(); im.src = artURL(k); return im; };
+  const rt = () => { if (!save.route) save.route = {unlocked: 1, done: {}, notes: {}, ending: ''}; return save.route; };
+  const $e = (t, css, html) => { const d = document.createElement(t); d.style.cssText = css || ''; if (html != null) d.innerHTML = html; return d; };
+  const OV = 'position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(4,6,14,.94);color:#fff;font-family:system-ui,sans-serif;padding:16px;box-sizing:border-box;overflow-y:auto;text-align:center';
+  const BT = 'margin:6px;padding:12px 22px;border:0;border-radius:12px;font-weight:900;letter-spacing:.08em;font-size:16px;background:linear-gradient(180deg,#ef4458,#b3182c);color:#fff;min-height:48px;cursor:pointer';
+  const BT2 = BT.replace('#ef4458,#b3182c', '#4a4f66,#2c3042');
+  let ovCur = null;
+  const closeOv = () => { if (ovCur) { ovCur.remove(); ovCur = null; } };
+  const mkOv = () => { closeOv(); ovCur = $e('div', OV); document.body.appendChild(ovCur); return ovCur; };
+  const btn = (txt, fn, alt) => { const b = $e('button', alt ? BT2 : BT, txt); b.onclick = fn; return b; };
+  function card(title, lines, btns, sub, pic) {
+    const o = mkOv(); if (sub) o.appendChild($e('div', 'font-size:12px;letter-spacing:.25em;color:#9fe8ff;margin-bottom:6px', sub));
+    o.appendChild($e('div', 'font-size:26px;font-weight:900;letter-spacing:.06em;color:#ffe27a;margin-bottom:12px;text-shadow:0 3px 0 #6b3a00', title));
+    if (pic) o.appendChild(artImg(pic, 'max-width:min(70vw,300px);max-height:30vh;border-radius:12px;margin-bottom:8px'));
+    for (const l of lines) o.appendChild($e('div', 'max-width:520px;font-size:17px;line-height:1.4;margin:5px 0;opacity:.95', l));
+    const r = $e('div', 'margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center'); for (const b of btns) r.appendChild(b); o.appendChild(r);
+  }
+  function openRoute() {
+    const R = rt(), o = mkOv(); o.appendChild(artImg('route', 'max-width:min(80vw,380px);max-height:24vh;border-radius:12px;margin-bottom:6px')); o.appendChild($e('div', 'font-size:26px;font-weight:900;letter-spacing:.1em;color:#ffe27a;margin-bottom:4px', 'THE ROUTE OUT OF GARY'));
+    o.appendChild($e('div', 'font-size:13px;opacity:.7;margin-bottom:10px', 'Notes found: ' + Object.keys(R.notes).length + ' / 12' + (R.ending ? '   Ending: ' + R.ending : '')));
+    STOPS.forEach((s, i) => {
+      const ok = i < R.unlocked, dn = R.done[i];
+      const row = $e('div', 'display:flex;align-items:center;gap:10px;width:min(94vw,520px);padding:8px 12px;margin:3px 0;border-radius:12px;background:' + (ok ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.03)') + ';opacity:' + (ok ? 1 : .45));
+      row.appendChild($e('div', 'font-size:20px;font-weight:900;width:28px', (i + 1)));
+      row.appendChild($e('div', 'flex:1;text-align:left', '<b>' + s.nm + '</b><br><small style="opacity:.7;letter-spacing:.12em">' + s.tag + (dn ? '  - DONE' : '') + '</small>'));
+      if (ok) { const g = btn(dn ? 'REPLAY' : 'GO', () => (s.ty === 'end' ? showEnding() : startStop(i)), !!dn); g.style.minHeight = '40px'; g.style.padding = '8px 16px'; row.appendChild(g); } else row.appendChild($e('div', '', 'LOCKED'));
+      o.appendChild(row);
+    });
+    const r = $e('div', 'margin-top:10px'); r.appendChild(btn('READ NOTES', openNotes, true)); r.appendChild(btn('BACK', closeOv, true)); o.appendChild(r);
+  }
+  function openNotes() { const R = rt(); const o = mkOv(); o.appendChild($e('div', 'font-size:24px;font-weight:900;color:#ffe27a;margin-bottom:8px', 'DIARY NOTES ' + Object.keys(R.notes).length + '/12')); NOTES.forEach((n, i) => { if (R.notes[i]) o.appendChild($e('div', 'max-width:520px;font-size:15px;margin:5px 0;padding:8px 12px;background:rgba(255,255,255,.08);border-radius:10px', n)); }); if (!Object.keys(R.notes).length) o.appendChild($e('div', 'opacity:.7', 'Nothing yet. Look for glowing notes in each stop.')); o.appendChild(btn('BACK', openRoute, true)); }
+  function showEnding() { card('THE FERRY', ['Dawn on the lake. The last boat is waiting. What do you do with what you know?'], [btn('BURN THE LAB', () => ending('burn')), btn('TAKE THE CURE', () => ending('cure')), btn('KEEP THE GLOW', () => ending('keep'))], 'CHOOSE YOUR ENDING'); }
+  function ending(k) { const R = rt(); R.ending = k; persist(); card(ENDS[k][0], [ENDS[k][1], 'THE END. Thanks for playing LEFT FOR FOOD.'], [btn('ROUTE', openRoute), btn('MENU', () => { closeOv(); if (typeof toMenu === 'function') toMenu(); }, true)], 'ENDING', 'end_' + k); }
+  const bar = $e('div', 'position:fixed;left:50%;top:calc(46px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:12;pointer-events:none;display:none;color:#fff;font:900 12px system-ui,sans-serif;letter-spacing:.14em;text-align:center;text-shadow:0 2px 4px #000', '<div id="sbT"></div><div style="width:min(60vw,260px);height:9px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.4);border-radius:6px;margin:3px auto 0;overflow:hidden"><div id="sbF" style="height:100%;width:0;background:linear-gradient(90deg,#7dff9b,#ffe27a)"></div></div>');
+  document.body.appendChild(bar);
+  const noteBox = $e('div', 'position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:12;pointer-events:none;max-width:min(88vw,480px);padding:10px 14px;border-radius:12px;background:rgba(10,14,24,.9);border:1px solid #ffe27a;color:#fff;font:600 14px system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .4s'); document.body.appendChild(noteBox);
+  let noteT = 0; const showNote = t => { noteBox.textContent = 'DIARY NOTE: ' + t; noteBox.style.opacity = 1; noteT = 6; };
+  const notes = [];
+  function startStop(i) {
+    const s = STOPS[i]; closeOv();
+    ST = {on: true, i, s, prog: 0, t: 0, lx: null, ly: 0, boss: null, hordeT: 0, done: false};
+    startRun(); G.wave = s.wave; G.waveT = 0; G.waveDur = 1e9; G.nextBoss = 1e9; notes.length = 0;
+    if (s.ty === 'boss') { G.nextBoss = 0; for (let k = 0; k < 60 && !ST.boss; k++) { spawnZ(); ST.boss = Zs.find(z => z.type === 'boss' && !z.dead) || null; } G.nextBoss = 1e9; if (ST.boss) { ST.boss.hp *= s.hp; ST.boss.max *= s.hp; } }
+    const R = rt(); for (let k = 0; k < 2; k++) { const id = i * 2 + k; if (R.notes[id]) continue; const a = Math.random() * 6.283, d = 380 + Math.random() * 260; notes.push({id, x: Math.max(80, Math.min(WW - 80, P.x + Math.cos(a) * d)), y: Math.max(80, Math.min(WW - 80, P.y + Math.sin(a) * d)), t: 0}); }
+    G.state = 'pause'; card(s.nm, s.intro, [btn('START', () => { closeOv(); G.state = 'play'; })], 'STOP ' + (i + 1) + ' OF 6 - ' + s.tag, s.ty === 'boss' ? 'halloran' : 'dispatch');
+  }
+  function finish() {
+    if (ST.done) return; ST.done = true; ST.on = false; bar.style.display = 'none';
+    const R = rt(), i = ST.i, s = ST.s, gold = 60 * (i + 1); R.done[i] = 1; R.unlocked = Math.max(R.unlocked, i + 2); save.gold += gold; persist();
+    G.state = 'pause'; sfx('level', 1); flash('rgba(255,200,60,.6)');
+    const nxt = i + 1 < 6 ? [btn('NEXT STOP', () => startStop(i + 1))] : [btn('TO THE FERRY', showEnding)];
+    card('STOP CLEARED', [...s.outro, '+' + gold + ' gold'], [...nxt, btn('ROUTE', openRoute, true), btn('MENU', () => { closeOv(); toMenu(); }, true)], s.nm);
+  }
+  // keep wave timer from ending the stop; run stop logic
+  const _u7 = update;
+  update = function (dt) {
+    if (ST.on && G.state === 'play') { G.waveT = 0; G.waveEnding = false; G.nextBoss = ST.boss ? 1e9 : 1e9; }
+    _u7(dt);
+    if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteBox.style.opacity = 0; }
+    if (!ST.on || G.state !== 'play') return;
+    const s = ST.s; ST.t += dt;
+    for (let n = notes.length - 1; n >= 0; n--) { const q = notes[n]; q.t += dt; if (Math.hypot(P.x - q.x, P.y - q.y) < 44) { const R = rt(); R.notes[q.id] = 1; persist(); showNote(NOTES[q.id]); sfx('gold', .6); textFx(q.x, q.y - 40, 'NOTE', '#ffe27a', 16); notes.splice(n, 1); } }
+    let f = 0, lab = '';
+    if (s.ty === 'hold' || s.ty === 'horde') {
+      f = ST.t / s.t; lab = s.nm.toUpperCase() + '  ' + Math.max(0, Math.ceil(s.t - ST.t)) + 's';
+      if (s.ty === 'horde') { ST.hordeT -= dt; if (ST.hordeT <= 0) { ST.hordeT = .4; for (let k = 0; k < 2; k++) { ST.force = Math.random() < .5 ? 'runner' : 'bloater'; spawnZ(); } ST.force = null; } }
+      if (f >= 1) finish();
+    } else if (s.ty === 'journey') {
+      if (ST.lx != null) { const d = Math.hypot(P.x - ST.lx, P.y - ST.ly); if (d < 120) ST.prog += d; } ST.lx = P.x; ST.ly = P.y;
+      f = ST.prog / s.goal; lab = s.nm.toUpperCase() + '  ' + Math.min(100, Math.floor(f * 100)) + '%  - KEEP MOVING';
+      if (f >= 1) finish();
+    } else if (s.ty === 'boss') {
+      const b = ST.boss; f = b && !b.dead ? Math.max(0, b.hp / b.max) : 0; lab = s.nm.toUpperCase() + '  - FIND THE BOSS';
+      if (!b || b.dead) { finish(); }
+    }
+    bar.style.display = 'block'; $('sbT').textContent = lab; $('sbF').style.width = Math.min(100, (s.ty === 'boss' ? f : f) * 100) + '%'; $('sbF').style.background = s.ty === 'boss' ? 'linear-gradient(90deg,#ff4a4a,#ff9a4a)' : 'linear-gradient(90deg,#7dff9b,#ffe27a)';
+  };
+  // fewer ordinary zombies during a boss hunt
+  const _spz = spawnZ; spawnZ = function () { if (ST.on && ST.s && ST.s.ty === 'boss' && !ST.force && Math.random() < .55) return; _spz.apply(this, arguments); if (ST.force && Zs.length) { const z = Zs[Zs.length - 1]; if (z && !z.skin && z.type !== 'boss') applySkin(z, ST.force); } };
+  const _da4 = drawAbilFx;
+  drawAbilFx = function () {
+    _da4();
+    if (!ST.on) return;
+    for (const q of notes) { const b = Math.sin(q.t * 4) * 3; ctx.save(); ctx.translate(q.x, q.y - 12 + b); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 34); g.addColorStop(0, 'rgba(255,230,120,.8)'); g.addColorStop(1, 'rgba(255,200,60,0)'); ctx.fillStyle = g; ctx.fillRect(-36, -36, 72, 72); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#f4ecd0'; ctx.strokeStyle = '#6b4a1a'; ctx.lineWidth = 2; ctx.fillRect(-9, -12, 18, 24); ctx.strokeRect(-9, -12, 18, 24); ctx.fillStyle = '#6b4a1a'; for (let k = 0; k < 3; k++) ctx.fillRect(-6, -7 + k * 6, 12, 2); ctx.restore(); }
+    const b = ST.boss; if (b && !b.dead && ST.s.ty === 'boss') { const a = Math.atan2(b.y - P.y, b.x - P.x), d = Math.hypot(b.x - P.x, b.y - P.y); if (d > 260) { ctx.save(); ctx.translate(P.x + Math.cos(a) * 110, P.y - 30 + Math.sin(a) * 110); ctx.rotate(a); ctx.fillStyle = 'rgba(255,70,70,.95)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); } }
+  };
+  const _go2 = gameOver; gameOver = function () { if (ST.on) { ST.on = false; bar.style.display = 'none'; } return _go2.apply(this, arguments); };
+  const _tm = toMenu; toMenu = function () { ST.on = false; bar.style.display = 'none'; closeOv(); return _tm.apply(this, arguments); };
+  // menu button
+  (function () { const sb = document.getElementById('shopBtn'); if (!sb || document.getElementById('storyBtn')) return; const row = sb.parentElement, r2 = document.createElement('div'); r2.className = row.className; const b = document.createElement('button'); b.className = sb.className; b.id = 'storyBtn'; b.textContent = 'STORY'; b.onclick = () => { try { unlockAudio(); } catch (e) {} openRoute(); }; r2.appendChild(b); row.parentElement.insertBefore(r2, row); })();
+  window.__story = {unlockAll() { const R = rt(); R.unlocked = 7; persist(); toast('Story: all stops unlocked'); }, start: startStop, route: openRoute, get st() { return ST; }};
 
   window.__mm = {cast: tryCast, cds: () => cds, cur: () => cur, set: k => { cur = k; }};
 })();

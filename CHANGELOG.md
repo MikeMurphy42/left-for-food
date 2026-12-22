@@ -71,3 +71,6 @@
 - New pickup/upgrade icons (coin, XP gem, heart, damage, health, speed, magnet, luck, shield, boss skull) replace the old ones.
 - Fixed: every zombie was being drawn twice (extra cost + doubled look).
 - Low-health red pulse around the screen; phone-landscape menu no longer covers the title.
+
+## v0.9.32
+- STORY mode: route screen with 7 stops (hold-out, journey, boss hunt with compass arrow, explosive horde), 12 diary notes, 3 endings. Art slots ready for Gemini pictures.
