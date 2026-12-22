@@ -3,23 +3,24 @@
 // Choices are saved in localStorage. The tester lives in the developer menu (code 1313) and can stay open while you play.
 (() => {
   const CATS = [
-    {id: 'slash', nm: 'Knife slash / stab', kinds: ['slash'], def: 'rpg:knife_slice', vol: .8},
-    {id: 'hit', nm: 'Zombie hit', kinds: ['hit', 'ping'], def: 'imp:impact_soft_medium', vol: .7},
-    {id: 'kill', nm: 'Zombie dies', kinds: ['kill'], def: 'imp:impact_punch_medium', vol: .8},
-    {id: 'gore', nm: 'Blood splat / gib', kinds: ['splat', 'gib'], def: 'imp:impact_soft_heavy', vol: .8},
-    {id: 'gold', nm: 'Gold pickup', kinds: ['gold'], def: 'rpg:handle_coins', vol: .7},
-    {id: 'pick', nm: 'XP / health pickup', kinds: ['pickup'], def: 'ui:pluck', vol: .6},
-    {id: 'level', nm: 'Level up / chest / gem', kinds: ['level'], def: 'ui:confirmation', vol: .8},
-    {id: 'hurt', nm: 'Player hurt', kinds: ['hurt'], def: 'imp:impact_punch_heavy', vol: .8},
-    {id: 'boom', nm: 'Explosion / bomb', kinds: ['boom'], def: 'imp:impact_mining', vol: 1},
-    {id: 'ui', nm: 'Buttons / small beeps', kinds: ['beep', 'bloop'], def: 'ui:click', vol: .7},
+    {id: 'slash', nm: 'Knife stab', kinds: ['slash'], def: 'rpg:knife_slice', vol: .8, g: 'Knives'},
+    {id: 'sweep', nm: 'Knife sweep (big swing)', kinds: ['sweep'], def: 'rpg:draw_knife', vol: .8, g: 'Knives'},
+    {id: 'hit', nm: 'Zombie hit', g: 'Zombies', kinds: ['hit', 'ping'], def: 'imp:impact_soft_medium', vol: .7},
+    {id: 'kill', nm: 'Zombie dies', g: 'Zombies', kinds: ['kill'], def: 'imp:impact_punch_medium', vol: .8},
+    {id: 'gore', nm: 'Blood splat / gib', g: 'Zombies', kinds: ['splat', 'gib'], def: 'imp:impact_soft_heavy', vol: .8},
+    {id: 'gold', nm: 'Gold pickup', g: 'Player', kinds: ['gold'], def: 'rpg:handle_coins', vol: .7},
+    {id: 'pick', nm: 'XP / health pickup', g: 'Player', kinds: ['pickup'], def: 'ui:pluck', vol: .6},
+    {id: 'level', nm: 'Level up / chest / gem', g: 'Player', kinds: ['level'], def: 'ui:confirmation', vol: .8},
+    {id: 'hurt', nm: 'Player hurt', g: 'Player', kinds: ['hurt'], def: 'imp:impact_punch_heavy', vol: .8},
+    {id: 'boom', nm: 'Explosion / bomb', g: 'Blasts', kinds: ['boom'], def: 'imp:impact_mining', vol: 1},
+    {id: 'ui', nm: 'Beeps (bomb throw, mines, buttons)', g: 'Blasts', kinds: ['beep', 'bloop'], def: 'ui:click', vol: .7},
   ];
   const K2C = {}; CATS.forEach(c => c.kinds.forEach(k => K2C[k] = c));
   let FAM = {}, sel = {}, bufs = {}, loading = {}, ready = false, voices = 0;
   try { sel = JSON.parse(localStorage.getItem('lff_snd') || '{}'); } catch (e) { sel = {}; }
   const save_ = () => { try { localStorage.setItem('lff_snd', JSON.stringify(sel)); } catch (e) { } };
   const choice = c => sel[c.id] || c.def;
-  fetch('snd/manifest.json').then(r => r.json()).then(m => { FAM = m; ready = true; if (actx) preload(); buildPanel(); }).catch(() => { });
+  fetch('snd/manifest.json').then(r => r.json()).then(m => { FAM = m; ready = true; if (actx) preload(); render(); }).catch(() => { });
   function load(file) {
     if (bufs[file] || loading[file] || !actx) return; loading[file] = 1;
     fetch('snd/' + file).then(r => r.arrayBuffer()).then(ab => actx.decodeAudioData(ab, b => { bufs[file] = b; }, () => { })).catch(() => { });
@@ -38,33 +39,74 @@
     const g = actx.createGain(); g.gain.value = vol; s.connect(g); g.connect(outG); s.onended = () => { voices--; }; s.start(); return true;
   }
   const _sfx = sfx;
+  const SLOTS = {}; CATS.forEach(c => SLOTS[c.id] = c);
+  const spSlot = (k, w) => SLOTS['sp.' + k + '.' + w] || (SLOTS['sp.' + k + '.' + w] = {id: 'sp.' + k + '.' + w, def: 'synth', vol: .75, sp: k, w});
+  const thr = (kind) => { if (!actx) return false; const now = actx.currentTime; window.__sl = window.__sl || {}; if (window.__sl[kind] && now - window.__sl[kind] < .035) return true; window.__sl[kind] = now; return false; };
+  function tryPlay(slot, kind, vol) { const ch = choice(slot); if (ch === 'off') return 'stop'; if (ch !== 'synth' && FAM[ch]) { if (thr(kind)) return 'stop'; return play(ch, slot.vol * Math.min(1, vol + .15)) ? 'stop' : 'go'; } return 'go'; }
   sfx = function (kind, vol = 1) {
+    if (kind === 'hit' && window.__hk) { if (tryPlay(spSlot(window.__hk, 'hit'), 'sphit', vol) === 'stop') return; }
+    if (kind === 'boom' && window.__bk) { if (tryPlay(spSlot(window.__bk, 'boom'), 'spboom', vol) === 'stop') return; }
     const c = K2C[kind];
-    if (c) { const ch = choice(c); if (ch === 'off') return; if (ch !== 'synth' && FAM[ch]) { if (actx) { const now = actx.currentTime; window.__sl = window.__sl || {}; if (window.__sl[kind] && now - window.__sl[kind] < .035) return; window.__sl[kind] = now; } if (play(ch, c.vol * Math.min(1, vol + .15))) return; } }
-    _sfx(kind, vol);
+    if (c) { if (tryPlay(c, kind, vol) === 'stop') return; }
+    _sfx(kind === 'sweep' ? 'slash' : kind, vol);
   };
-  // ---- tester panel (non-blocking, stays open while playing)
-  function famName(f) { return f.split(':')[1].replace(/^impact_/, '').replace(/_/g, ' '); }
-  function buildPanel() {
-    if (document.getElementById('sndT')) return;
-    const st = document.createElement('style'); st.textContent = '#sndT{position:fixed;right:6px;top:44px;width:min(330px,56vw);max-height:80vh;overflow:auto;z-index:60;background:rgba(5,8,16,.9);border:1px solid #8fb6ff;border-radius:12px;padding:8px;color:#fff;font:700 11px system-ui;display:none}#sndT.on{display:block}#sndT .r{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}#sndT .r b{flex:0 0 100%}#sndT select{flex:1;min-width:0;background:#101830;color:#fff;border:1px solid #456;border-radius:6px;padding:5px;font-size:11px}#sndT button{background:#2a3f7a;color:#fff;border:1px solid #6a8cff;border-radius:6px;padding:6px 9px;font-weight:900}#sndT .h{display:flex;justify-content:space-between;align-items:center;color:#8fb6ff;letter-spacing:.1em;font-weight:900}';
-    document.head.appendChild(st);
-    const d = document.createElement('div'); d.id = 'sndT';
-    const groups = {imp: 'IMPACTS', rpg: 'RPG / KNIVES / COINS', ui: 'MENU / PINGS'};
-    let opts = '<option value="synth">Old synth sound</option><option value="off">Off (silent)</option>';
-    for (const g in groups) { opts += '<optgroup label="' + groups[g] + '">'; for (const f in FAM) if (f.startsWith(g + ':')) opts += '<option value="' + f + '">' + famName(f) + ' (' + FAM[f].length + ')</option>'; opts += '</optgroup>'; }
-    d.innerHTML = '<div class="h"><span>SOUND TESTER</span><span><button id="sndRs">RESET</button> <button id="sndX">X</button></span></div>' + CATS.map(c => '<div class="r"><b>' + c.nm + '</b><select data-c="' + c.id + '">' + opts + '</select><button data-p="' + c.id + '">PLAY</button></div>').join('') + '<div style="opacity:.6;margin-top:4px">Pick a sound for each type, tap PLAY to hear it, and keep playing. Choices are saved. Sounds: Kenney.nl (CC0).</div>';
-    document.body.appendChild(d);
-    const setSel = () => d.querySelectorAll('select').forEach(s => { const c = CATS.find(x => x.id === s.dataset.c); s.value = choice(c); });
-    setSel();
-    d.querySelectorAll('select').forEach(s => s.onchange = () => { sel[s.dataset.c] = s.value; save_(); if (FAM[s.value]) loadFam(s.value); setTimeout(() => testCat(s.dataset.c), 250); });
-    d.querySelectorAll('[data-p]').forEach(b => b.onclick = () => testCat(b.dataset.p));
-    document.getElementById('sndX').onclick = () => d.classList.remove('on');
-    document.getElementById('sndRs').onclick = () => { sel = {}; save_(); setSel(); preload(); };
-    // button inside developer menu
-    const box = document.getElementById('devBox');
-    if (box && !document.getElementById('dvSnd')) { const h = document.createElement('div'); h.className = 'dvs'; h.textContent = 'SOUNDS'; const g = document.createElement('div'); g.className = 'dvg'; g.innerHTML = '<button id="dvSnd">Open SOUND TESTER</button>'; const ref = [...box.querySelectorAll('.dvs')].find(x => /ZOMBIES/.test(x.textContent)); box.insertBefore(h, ref || null); box.insertBefore(g, ref || null); g.firstChild.onclick = () => { initAudio(); d.classList.add('on'); show('dev', false); }; }
+  // ---- per-spell sounds: hooks into the spell engine
+  const _rp = runPart;
+  runPart = function (k, i, p, L, mm, A, dt) { const key = k + i, b = abT[key]; window.CURK = k; _rp(k, i, p, L, mm, A, dt); window.CURK = null; const a = abT[key]; if (b != null && a != null && a > b + 1e-4) tryPlay(spSlot(k, 'cast'), 'spcast' + k, .9); };
+  const _hz = hitZ;
+  hitZ = function (z, dmg, st, kx, ky, quiet) { window.__hk = window.CURK || null; _hz(z, dmg, st, kx, ky, quiet); window.__hk = null; };
+  const _bm = boom;
+  boom = function (x, y, r, dmg, o) { _bm(x, y, r, dmg, o); if (window.CURK && typeof boomQ !== 'undefined' && boomQ.length) boomQ[boomQ.length - 1].sp = window.CURK; };
+  const _br = boomRun;
+  boomRun = function (e) { window.__bk = e.sp || null; _br(e); window.__bk = null; };
+  // ---- AUDIO CUSTOMIZATION panel (opened from Settings): pick a section, then step through sounds with < > and hear each one at once
+  const SECTIONS = ['Player', 'Zombies', 'Knives', 'Blasts', 'Spells', 'Songs'];
+  const SONGS = ['dusk', 'ember', 'frontier', 'hollow', 'sunrise'], SONGN = {dusk: '1 Dusk', ember: '2 Ember', frontier: '3 Frontier', hollow: '4 Hollow', sunrise: '5 Sunrise'};
+  const famName = f => f.split(':')[1].replace(/^impact_/, '').replace(/_/g, ' ');
+  const optList = () => ['synth', 'off'].concat(Object.keys(FAM));
+  const optLabel = o => o === 'synth' ? 'Original sound' : o === 'off' ? 'Silent' : famName(o) + ' (' + ({imp: 'impact', rpg: 'rpg', ui: 'menu'}[o.split(':')[0]]) + ')';
+  function spellList() { const r = []; for (const k in ABIL) r.push([k, ABIL[k].nm + (ABIL[k].fus ? ' (fusion)' : '')]); return r.sort((a, b) => a[1].localeCompare(b[1])); }
+  function hasBoom(k) { try { return /boom|meteor|"k":"mine"|k:'mine'/.test(JSON.stringify(ABIL[k].forms)); } catch (e) { return false; } }
+  function preview(slot) {
+    initAudio(); window.__sl = {}; const ch = choice(slot); if (ch === 'off') return;
+    if (ch !== 'synth' && FAM[ch]) { loadFam(ch); setTimeout(() => play(ch, slot.vol), 60); return; }
+    if (slot.sp) { if (slot.w === 'hit') _sfx('hit', 1); else if (slot.w === 'boom') _sfx('boom', .8); return; }
+    _sfx(slot.kinds[0] === 'sweep' ? 'slash' : slot.kinds[0], 1);
   }
-  function testCat(id) { const c = CATS.find(x => x.id === id); initAudio(); const k = c.kinds[0]; window.__sl = {}; sfx(k, 1); }
-  window.__sfxlib = {CATS, choice, play, get FAM() { return FAM; }, get bufs() { return bufs; }};
+  function step(slot, d) { const l = optList(); let i = l.indexOf(choice(slot)); if (i < 0) i = 0; i = (i + d + l.length) % l.length; sel[slot.id] = l[i]; save_(); if (FAM[l[i]]) loadFam(l[i]); preview(slot); }
+  let secNow = 'Player', spNow = null;
+  function render() {
+    const d = document.getElementById('audT'); if (!d) return; const body = d.querySelector('.ab'); let h = '';
+    const row = (id, label, val) => '<div class="r"><b>' + label + '</b><button data-s="' + id + '" data-d="-1">&#9664;</button><span class="v">' + val + '</span><button data-s="' + id + '" data-d="1">&#9654;</button><button data-p="' + id + '" class="pl">PLAY</button></div>';
+    if (secNow === 'Songs') {
+      h += '<div class="r"><b>Background song (menu and in-game use the same song for now)</b><button data-song="-1">&#9664;</button><span class="v">' + (SONGN[save.set.track] || '1 Dusk') + '</span><button data-song="1">&#9654;</button></div>';
+    } else if (secNow === 'Spells') {
+      const sl = spellList(); if (!spNow) spNow = sl[0][0];
+      h += '<select id="audSp">' + sl.map(x => '<option value="' + x[0] + '"' + (x[0] === spNow ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>';
+      [['cast', 'Cast sound'], ['hit', 'Hit sound']].concat(hasBoom(spNow) ? [['boom', 'Explosion sound']] : []).forEach(([w, n]) => { const s = spSlot(spNow, w); h += row(s.id, n, optLabel(choice(s)).replace('Original sound', w === 'cast' ? 'Original (none)' : 'Original sound')); });
+    } else CATS.filter(c => c.g === secNow).forEach(c => { h += row(c.id, c.nm, optLabel(choice(c))); });
+    body.innerHTML = h;
+    body.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const id = b.dataset.s, s = SLOTS[id] || (() => { const m = id.split('.'); return spSlot(m[1], m[2]); })(); step(s, +b.dataset.d); render(); });
+    body.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const id = b.dataset.p; preview(SLOTS[id]); });
+    body.querySelectorAll('[data-song]').forEach(b => b.onclick = () => { const i = SONGS.indexOf(save.set.track); save.set.track = SONGS[(i + (+b.dataset.song) + SONGS.length) % SONGS.length]; persist(); if (typeof updOpts === 'function') updOpts(); initAudio(); if (typeof unlockAudio === 'function') unlockAudio(); render(); });
+    const sp = body.querySelector('#audSp'); if (sp) sp.onchange = () => { spNow = sp.value; render(); };
+  }
+  let wasMenu = false;
+  function build() {
+    if (document.getElementById('audT')) return;
+    const st = document.createElement('style'); st.textContent = '#audT{position:fixed;inset:0;z-index:70;background:rgba(3,5,12,.94);display:none;flex-direction:column;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 10px;color:#fff;font:700 13px system-ui;overflow:auto}#audT.on{display:flex}#audT .in{width:min(620px,100%)}#audT .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#audT .hd b{letter-spacing:.12em;color:#f2cf6b}#audT button{background:#2a3f7a;color:#fff;border:1px solid #6a8cff;border-radius:8px;padding:9px 12px;font-weight:900;font-size:13px;touch-action:manipulation}#audT .tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}#audT .tabs button{flex:1 1 auto;background:#141c3a;border-color:#334}#audT .tabs button.on{background:linear-gradient(#ffd966,#d09a1c);color:#2a1a00;border-color:#fff3c4}#audT .r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:7px 0;background:rgba(255,255,255,.05);border-radius:10px;padding:8px}#audT .r b{flex:1 0 100%;font-size:12px;color:#cfe}#audT .v{flex:1;text-align:center;min-width:100px;font-size:14px}#audT .pl{background:#1d6b3a;border-color:#4adf7f}#audT select{width:100%;background:#101830;color:#fff;border:1px solid #456;border-radius:8px;padding:10px;font-size:14px;margin-bottom:4px}#audT .note{opacity:.6;font-size:11px;margin-top:8px}';
+    document.head.appendChild(st);
+    const d = document.createElement('div'); d.id = 'audT';
+    d.innerHTML = '<div class="in"><div class="hd"><b>AUDIO CUSTOMIZATION</b><span><button id="audRs">RESET ALL</button> <button id="audX">DONE</button></span></div><div class="tabs">' + SECTIONS.map(s => '<button data-sec="' + s + '">' + s + '</button>').join('') + '</div><div class="ab"></div><div class="note">Tap the arrows to step through sounds: each one plays as you tap. Choices are saved on this device. Sound packs: Kenney.nl (CC0, free to use).</div></div>';
+    document.body.appendChild(d);
+    const tabs = () => d.querySelectorAll('[data-sec]').forEach(b => b.classList.toggle('on', b.dataset.sec === secNow));
+    d.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { secNow = b.dataset.sec; tabs(); render(); });
+    document.getElementById('audX').onclick = () => { d.classList.remove('on'); if (wasMenu) show('settings', true); };
+    document.getElementById('audRs').onclick = () => { sel = {}; save_(); preload(); render(); };
+    tabs(); render();
+    const grid = document.querySelector('#setBox .setgrid:last-of-type');
+    if (grid && !document.getElementById('optAud')) { grid.insertAdjacentHTML('beforebegin', '<div class="setgrid"><button class="mini" id="optAud" style="grid-column:1/-1">AUDIO CUSTOMIZATION &#9654;</button></div>'); document.getElementById('optAud').onclick = () => { initAudio(); wasMenu = true; show('settings', false); secNow = secNow || 'Player'; d.classList.add('on'); render(); }; }
+  }
+  window.addEventListener('DOMContentLoaded', build); if (document.readyState !== 'loading') build();
+  window.__sfxlib = {CATS, choice, play, SLOTS, get FAM() { return FAM; }, get bufs() { return bufs; }};
 })();

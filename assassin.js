@@ -29,7 +29,7 @@
   function strike(z, k) { const [d, crit] = dmgNow(); const c = cen(), dx = z.x - c.x, dy = z.y - c.y, l = Math.hypot(dx, dy) || 1; hitZ(z, d, null, dx / l * 110, dy / l * 110); if (crit) G.hitStop = Math.max(G.hitStop || 0, .05); }
   function launch(k, z, type) {
     const c = cen(); k.st = 1; k.t = 0; k.type = type; k.ta = Math.atan2(z.y - c.y, z.x - c.x); k.reach = Math.min(Math.hypot(z.x - c.x, z.y - c.y) + 30, 230); k.hit = new Set(); k.did = false; k.sd = K.sweepDir;
-    sfx('slash', type === 'sweep' ? .9 : .7);
+    sfx(type === 'sweep' ? 'sweep' : 'slash', type === 'sweep' ? .9 : .7);
   }
   function tick(dt) {
     const n = Math.max(1, G.kn || 3); while (K.list.length < n) K.list.push({st: 0, t: 0, ext: 0, a: 0}); K.list.length = n;

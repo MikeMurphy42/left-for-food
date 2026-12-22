@@ -13,3 +13,9 @@
 ## v0.9.5 - Menu music plays in the menu (it only played during runs before).
 ## v0.9.x - New magic SFX and 5 music songs, Magic-Survival-style balance and death bars, God blessings, story chapters, achievements, 8 new fusions, helper minions and rune mines.
 ## Player (post 0.9.10) - Smooth idle/run blending, breathing, cast lean, eased hurt flinch.
+
+## v0.9.18
+- New AUDIO CUSTOMIZATION screen (Settings > Audio customization). Sections: Player, Zombies, Knives, Blasts, Spells, Songs.
+- Every sound slot has Prev/Next arrows that play the sound on each press, plus a PLAY button.
+- Each spell and fusion has its own Cast, Hit and (when it explodes) Explosion sound slots.
+- Knife sweep has its own sound slot. Choices saved on the device. Dev-menu tester button removed.
