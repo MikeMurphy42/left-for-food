@@ -138,52 +138,6 @@
 "rpg_metal_pot_2.ogg",
 "rpg_metal_pot_3.ogg"
 ],
-"rpg:cloth": [
-"rpg_cloth_1.ogg",
-"rpg_cloth_2.ogg",
-"rpg_cloth_3.ogg",
-"rpg_cloth_4.ogg"
-],
-"rpg:cloth_belt": [
-"rpg_cloth_belt.ogg",
-"rpg_cloth_belt_2.ogg"
-],
-"rpg:belt_handle": [
-"rpg_belt_handle_1.ogg",
-"rpg_belt_handle_2.ogg"
-],
-"rpg:footstep": [
-"rpg_footstep_0.ogg",
-"rpg_footstep_1.ogg",
-"rpg_footstep_2.ogg",
-"rpg_footstep_3.ogg",
-"rpg_footstep_4.ogg",
-"rpg_footstep_5.ogg",
-"rpg_footstep_6.ogg",
-"rpg_footstep_7.ogg",
-"rpg_footstep_8.ogg",
-"rpg_footstep_9.ogg"
-],
-"rpg:book_open": [
-"rpg_book_open.ogg"
-],
-"rpg:book_close": [
-"rpg_book_close.ogg"
-],
-"rpg:door_close": [
-"rpg_door_close_1.ogg",
-"rpg_door_close_2.ogg",
-"rpg_door_close_3.ogg",
-"rpg_door_close_4.ogg"
-],
-"rpg:creak": [
-"rpg_creak_1.ogg",
-"rpg_creak_2.ogg",
-"rpg_creak_3.ogg"
-],
-"rpg:drop_leather": [
-"rpg_drop_leather.ogg"
-],
 "ui:click": [
 "ui_click_001.ogg",
 "ui_click_002.ogg",
@@ -231,53 +185,5 @@
 "ui_drop_002.ogg",
 "ui_drop_003.ogg",
 "ui_drop_004.ogg"
-],
-"ui:tick": [
-"ui_tick_001.ogg",
-"ui_tick_002.ogg",
-"ui_tick_004.ogg"
-],
-"ui:toggle": [
-"ui_toggle_001.ogg",
-"ui_toggle_002.ogg",
-"ui_toggle_003.ogg",
-"ui_toggle_004.ogg"
-],
-"ui:error": [
-"ui_error_001.ogg",
-"ui_error_002.ogg",
-"ui_error_003.ogg",
-"ui_error_004.ogg",
-"ui_error_005.ogg",
-"ui_error_006.ogg",
-"ui_error_007.ogg",
-"ui_error_008.ogg"
-],
-"ui:back": [
-"ui_back_001.ogg",
-"ui_back_002.ogg",
-"ui_back_003.ogg",
-"ui_back_004.ogg"
-],
-"ui:question": [
-"ui_question_001.ogg",
-"ui_question_002.ogg",
-"ui_question_003.ogg",
-"ui_question_004.ogg"
-],
-"ui:glass": [
-"ui_glass_001.ogg",
-"ui_glass_002.ogg",
-"ui_glass_003.ogg",
-"ui_glass_004.ogg",
-"ui_glass_005.ogg",
-"ui_glass_006.ogg"
-],
-"ui:scratch": [
-"ui_scratch_001.ogg",
-"ui_scratch_002.ogg",
-"ui_scratch_003.ogg",
-"ui_scratch_004.ogg",
-"ui_scratch_005.ogg"
 ]
 }
