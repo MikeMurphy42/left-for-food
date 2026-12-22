@@ -1,4 +1,5 @@
 # Changelog
+## v0.9.12 - New music: 5 lower, smoother, melodic songs (Dusk, Ember, Frontier, Hollow, Sunrise) replacing the old high-pitched set. SFX pitch lowered/softened (high frequencies compressed, square waves -> triangle, master low-pass). Harder: Normal difficulty zombies HP x1.9, damage x2.1, spawn x1.6; zombie cap up; death-bar hordes bigger (a standing-still test now dies at ~2:15 instead of 5:30). Fire Trail drawn as real animated flames with embers and denser trail (damage per patch lowered to compensate). Player art not changed yet (Mike is choosing new art).
 ## v0.9.11 - Dash (Shift / DASH button / gamepad B, short sprint with brief invincibility, 2.5 s cooldown). Magic swap button (Q / MAGIC button / gamepad Y): cycles unlocked magic types; only Goo exists so far. Gun buttons hidden (all magic).
 ## v0.9.10 - Menu: Play opens Single Player / Multiplayer choice. Main menu is Play, Shop, Settings, Exit.
 ## v0.9.9 - Menu layout: stats bar at top, buttons at left (landscape) or bottom (portrait), middle open for the art.

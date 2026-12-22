@@ -339,7 +339,7 @@ function runPart(k, i, p, L, mm, A, dt) {
       sfx('spit', .6); break;
     }
     case 'trail': {
-      const lx = abT[key + 'x'], ly = abT[key + 'y']; if (lx == null || (lx - P.x) ** 2 + (ly - P.y) ** 2 > 34 * 34) { abT[key + 'x'] = P.x; abT[key + 'y'] = P.y; if (lx != null && GZ.length < 90) GZ.push({x: P.x, y: P.y + 10, r: rr, t: 0, d: p.dur, dps: p.dps * mm * ls, st: p.st, col: A.rgba, tk: 0}); }
+      const lx = abT[key + 'x'], ly = abT[key + 'y']; if (lx == null || (lx - P.x) ** 2 + (ly - P.y) ** 2 > 20 * 20) { abT[key + 'x'] = P.x; abT[key + 'y'] = P.y; if (lx != null && GZ.length < 150) GZ.push({x: P.x, y: P.y + 10, r: rr, t: 0, d: p.dur, dps: p.dps * mm * ls * .62, st: p.st, col: A.rgba, tk: 0}); }
       break;
     }
     case 'pull': {
@@ -378,6 +378,8 @@ function updateProj(dt) {
     if (dead) PR.splice(i, 1);
   }
 }
+let _flame = null;
+function flameTex() { if (_flame) return _flame; const c = document.createElement('canvas'); c.width = 64; c.height = 96; const x = c.getContext('2d'); x.translate(32, 72); x.scale(1, 1.75); const g = x.createRadialGradient(0, 0, 1, 0, 0, 30); g.addColorStop(0, 'rgba(255,252,210,1)'); g.addColorStop(.22, 'rgba(255,210,70,.95)'); g.addColorStop(.5, 'rgba(255,110,25,.7)'); g.addColorStop(1, 'rgba(190,25,0,0)'); x.fillStyle = g; x.fillRect(-32, -50, 64, 100); return _flame = c; }
 function updateGZ(dt) {
   for (let i = GZ.length - 1; i >= 0; i--) { const g = GZ[i]; g.t += dt; g.tk -= dt;
     if (g.tk <= 0) { g.tk = .3; for (const z of Zs) if (!z.dead && (z.x - g.x) ** 2 + (z.y - g.y) ** 2 < g.r * g.r) hitZ(z, g.dps * .3, g.st, 0, 0, true); }
@@ -415,7 +417,11 @@ function abilUpdate(dt) {
 }
 function drawAbilFx() {
   // additive pass
-  for (const g of GZ) { const u = g.t / g.d; ctx.globalAlpha = Math.min(1, (1 - u) * 1.4) * .4; const sz = g.r * 2.3; ctx.drawImage(glowTex(g.col), g.x - sz / 2, g.y - sz * .3, sz, sz * .6); }
+  for (const g of GZ) { const u = g.t / g.d, fire = g.st && g.st.fire; ctx.globalAlpha = Math.min(1, (1 - u) * 1.4) * (fire ? .75 : .4); const sz = g.r * 2.3; ctx.drawImage(glowTex(g.col), g.x - sz / 2, g.y - sz * .3, sz, sz * .6);
+    if (fire) { const fa = Math.min(1, (1 - u) * 2.2), n = Math.max(4, Math.min(11, g.r / 7 | 0)), tm = performance.now() / 1000, ft = flameTex();
+      for (let k = 0; k < n; k++) { const sd = g.x * .071 + k * 12.9898, ox = (Math.sin(sd) * .9) * g.r * .8, oy = Math.cos(sd * 1.7) * g.r * .22, fl = .75 + .25 * Math.sin(tm * (9 + k % 4) + sd), h = (44 + (k % 3) * 14) * fl * (.55 + .45 * fa) * Math.min(1.6, .8 + g.r / 70), w = h * .62, sw = Math.sin(tm * 6 + sd) * 4;
+        ctx.globalAlpha = fa * .85; ctx.drawImage(ft, g.x + ox - w / 2 + sw, g.y + oy - h * .92, w, h); }
+      for (let k = 0; k < 4; k++) { const ph = (tm * (.9 + k * .25) + g.x * .01 + k * .37) % 1, ex = g.x + Math.sin(g.x * .3 + k * 5) * g.r * .7 + Math.sin(tm * 5 + k) * 5, ey = g.y - ph * 70; ctx.globalAlpha = fa * (1 - ph) * .9; ctx.fillStyle = k % 2 ? '#ffd35a' : '#ff8a30'; ctx.fillRect(ex - 1.5, ey, 3, 3); } } }
   for (const b of PR) { const sz = 36 * b.size; ctx.globalAlpha = .75; ctx.drawImage(glowTex(b.col), b.x - sz, b.y - sz, sz * 2, sz * 2);
     if (b.ret) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.t * 18); ctx.globalAlpha = 1; const s2 = 38 * b.size; ctx.drawImage(IMG.i_boomerang_blade, -s2 / 2, -s2 / 2, s2, s2); ctx.restore(); }
     else { ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, 4.5 * b.size, 0, 6.283); ctx.fill(); } }

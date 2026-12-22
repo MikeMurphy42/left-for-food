@@ -3,7 +3,7 @@
 Free browser zombie survivors-like (phone + PC). Gary, Indiana. A corporation's zombie bioweapon escaped, the buses left the player behind, and the player's powers come from zombie goo. **All magic, no guns** (guns may come back later as an option).
 Main reference game: **Magic Survival** (Android, by leme). Secondary: Soulstone Survivors, Halls of Torment, Scarlet Tower, Wizard of Legend.
 
-Current version: **v0.9.11** (see CHANGELOG.md). Playable: https://mikemurphy42.github.io/left-for-food/ (GitHub Pages, root of `main`).
+Current version: **v0.9.12** (see CHANGELOG.md). Playable: https://mikemurphy42.github.io/left-for-food/ (GitHub Pages, root of `main`).
 
 ## Rules from the owner (Mike) - always follow
 - Everything free: no paid hosting/APIs/assets, no user-generated content or chat, no real-money anything. Kids play it (gore allowed, Gore on/off switch exists, ON by default).
@@ -16,7 +16,7 @@ Current version: **v0.9.11** (see CHANGELOG.md). Playable: https://mikemurphy42.
 
 ## Files
 - `index.html` - page, menu (Play > Single/Multiplayer, Shop, Settings, Exit), overlays, CSS. Version label in the hint text.
-- `audio.js` - Web Audio synth: music tracks (Heroic/Mystic/Battle/Crypt/Tavern) and SFX. Volume: `save.set.mv` (music), `save.set.sv` (sound).
+- `audio.js` - Web Audio synth: music tracks (warm family: Dusk/Ember/Frontier/Hollow/Sunrise, defined in `WARM`; add more there) and SFX. Volume: `save.set.mv` (music), `save.set.sv` (sound).
 - `abil.js` - spell engine: `defAbil`, `newSpell`, `evoAdd`, `defFus` (fusions), part kinds (zap, orbit, aura, nova, shot, rain, cloud, trail, pull, curse, minion, mine). 29 spells, 24 fusions.
 - `rig.js` - player skeleton rig (art pieces in `art/rig*`), keyframe poses, arm IK. `zrig.js` - zombie rig.
 - `main.js` - game loop, player, zombies, balance, death bars, chests/artifacts, blessings, HUD, menu logic, `drawPlayer`.
@@ -29,6 +29,7 @@ Current version: **v0.9.11** (see CHANGELOG.md). Playable: https://mikemurphy42.
 Move WASD/arrows/stick. Dash: Shift or DASH button. Magic swap: Q/E or MAGIC button (`MAGICS`, `save.magicOwn`, `swapMagic()` in main.js - add new magic types there). Pipe bomb: Space/THROW. Spells cast automatically.
 
 ## Balance (copied in structure from Magic Survival)
+Normal difficulty = HP x1.9, damage x2.1 (see `DIFFS` in main.js; test: a standing-still player dies about 2:15).
 Death bars at 6:00, 11:00, 15:00, 18:00, 21:30 - stronger hordes each time; bar 3 = stage cleared, endless after. Enemy HP/damage scale with time and bars. Meta perks are small and capped (Vitality +10%/lvl max 6, etc.). Fusions unlock in a run at player level 15 (rare) / 25 (epic) or if bought.
 
 ## Testing

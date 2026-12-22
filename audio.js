@@ -4,7 +4,7 @@ function initAudio() {
   if (actx) return;
   try {
     actx = new (window.AudioContext || window.webkitAudioContext)();
-    masterGain = actx.createGain(); masterGain.gain.value = .35; masterGain.connect(actx.destination);
+    masterGain = actx.createGain(); masterGain.gain.value = .35; const mlp = actx.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 3000; mlp.Q.value = .5; masterGain.connect(mlp); mlp.connect(actx.destination);
     noiseBuf = actx.createBuffer(1, actx.sampleRate * .5, actx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     try { const conv = actx.createConvolver(), L = Math.floor(actx.sampleRate * .8), ir = actx.createBuffer(2, L, actx.sampleRate); for (let c = 0; c < 2; c++) { const d2 = ir.getChannelData(c); for (let i = 0; i < L; i++) d2[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.8); } conv.buffer = ir; revSend = actx.createGain(); revSend.gain.value = .2; revSend.connect(conv); conv.connect(masterGain); } catch (e2) { revSend = null; }
@@ -105,7 +105,37 @@ const ARV = {
   battle: {ch: [[164.8,196,246.9],[130.8,164.8,196],[146.8,185,220],[123.5,155.6,185]], bs: [82.4,65.4,73.4,61.7], mel: [[[0,659.3,.25],[2,659.3,.25],[4,784,.25],[6,659.3,.25],[8,587.3,.5],[12,659.3,.5]],[[0,523.3,.25],[2,523.3,.25],[4,659.3,.25],[8,587.3,.5]],[[0,587.3,.25],[2,587.3,.25],[4,740,.25],[8,659.3,.5],[12,587.3,.5]],[[0,493.9,.5],[4,587.3,.5],[8,659.3,.75]]], wave: 'sawtooth', dr: .08, bpm: 132},
   crypt: {ch: [[82.4,98,123.5],[77.8,92.5,116.5],[73.4,87.3,110],[77.8,92.5,116.5]], bs: [41.2,38.9,36.7,38.9], mel: [[[0,329.6,2]],[[0,311.1,2]],[[8,293.7,2]],[[0,311.1,3]]], wave: 'triangle', dr: .5, bpm: 72}
 };
+
+// ---- warm family: low, melodic, smooth (v0.9.12)
+const mid = n => 440 * Math.pow(2, (n - 69) / 12);
+const WARM = {
+  dusk:     {warm: 1, bpm: 74, ch: [[57,60,64],[53,57,60],[48,52,55],[55,59,62]], bs: [33,29,36,31],
+    mel: [[[0,69,4],[4,67,2],[6,64,2],[8,67,4]],[[0,65,4],[4,64,2],[6,60,2],[8,64,6]],[[0,64,4],[4,67,2],[6,72,2],[8,71,4]],[[0,67,6],[8,62,2],[10,64,2],[12,59,4]]], wave: 'triangle', dr: .45},
+  ember:    {warm: 1, bpm: 84, ch: [[50,53,57],[46,50,53],[53,57,60],[48,52,55]], bs: [38,34,41,36],
+    mel: [[[0,62,2],[2,65,2],[4,69,4],[8,67,4]],[[0,65,2],[2,62,2],[4,70,4],[8,69,4]],[[0,72,4],[4,69,2],[6,65,2],[8,69,4]],[[0,67,4],[4,64,2],[6,67,2],[8,72,2],[10,67,2],[12,64,4]]], wave: 'triangle', dr: .3},
+  frontier: {warm: 1, bpm: 92, ch: [[52,55,59],[48,52,55],[55,59,62],[50,54,57]], bs: [40,36,43,38], pluck: 1,
+    mel: [[[0,64,3],[3,67,1],[4,71,4],[8,67,4]],[[0,67,3],[3,64,1],[4,60,4],[8,64,4]],[[0,62,2],[2,67,2],[4,71,4],[8,74,4]],[[0,66,4],[4,69,4],[8,66,2],[10,62,2],[12,57,4]]], wave: 'triangle', dr: .35},
+  hollow:   {warm: 1, bpm: 66, ch: [[48,51,55],[44,48,51],[51,55,58],[46,50,53]], bs: [36,32,39,34],
+    mel: [[[0,67,6],[8,63,4]],[[0,60,6],[8,63,4]],[[0,70,4],[4,67,4],[8,63,4]],[[0,65,8],[8,62,4]]], wave: 'sine', dr: .6},
+  sunrise:  {warm: 1, bpm: 88, ch: [[55,59,62],[52,55,59],[48,52,55],[50,54,57]], bs: [31,28,36,38],
+    mel: [[[0,71,4],[4,74,2],[6,71,2],[8,67,4]],[[0,67,2],[2,71,2],[4,76,4],[8,74,4]],[[0,72,4],[4,67,4],[8,64,4]],[[0,66,2],[2,69,2],[4,74,6],[12,69,4]]], wave: 'triangle', dr: .3}
+};
+Object.assign(ARV, WARM);
+function warmStep(t, s, V) {
+  const bar = (s >> 4) & 3, st = s & 15, I = Math.max(MUS.inten, .15), ch = V.ch[bar], lv = .65 + .35 * Math.min(1, I * 2), sd = 60 / V.bpm / 4;
+  if (st === 0) MUS.oscs.forEach((o, i) => o.frequency.setTargetAtTime(mid(ch[i]), t, .3));
+  // soft bass, two notes a bar
+  if (st === 0 || st === 8) mNote(t, 'sine', mid(V.bs[bar] + (st === 8 ? 7 : 0)), sd * 7, .5, MUS.bassLp);
+  // gentle chord arpeggio (low register)
+  if (V.pluck) { if (st % 2 === 0) mNote(t, 'triangle', mid(ch[(st >> 1) % 3] + 12), .28, .16 * lv, MUS.tavLp); }
+  else if (st % 4 === 0) mNote(t, 'triangle', mid(ch[(st >> 2) % 3] + 12), sd * 5, .12 * lv, MUS.tavLp);
+  // melody (smooth)
+  for (const [ls, n, d] of V.mel[bar]) if (ls === st) { const f = mid(n); mNote(t, 'sine', f, d * sd * 1.5, .26, MUS.gain); mNote(t, V.wave, f, d * sd * 1.3, .08, MUS.tavLp); mNote(t, 'sine', f * 2, d * sd, .03, MUS.gain); }
+  // soft drums
+  if (I > V.dr) { if (st === 0 || st === 8) kickM(t); if (st === 4 || st === 12) mNoise(t, .12, .12, 'lowpass', 1800, .5); }
+}
 function arcaneStep(t, s) {
+  if ((ARV[save.set.track] || {}).warm) return warmStep(t, s, ARV[save.set.track]);
   const V = ARV[save.set.track] || ARV.arcane, AR_CH = V.ch, AR_BS = V.bs, AR_M = V.mel;
   const bar = (s >> 4) & 3, st = s & 15, I = Math.max(MUS.inten, .15), ch = AR_CH[bar], lv = .6 + .4 * Math.min(1, I * 2);
   if (st === 0) MUS.oscs.forEach((o, i) => o.frequency.setTargetAtTime(ch[i] * .5, t, .25));
@@ -138,7 +168,7 @@ function musicTick(dt) {
   const now = actx.currentTime, tk = save.set.track || 'arcane', T = TRK[tk];
   MUS.inten += (MUS.tgt - MUS.inten) * Math.min(1, dt * .6);
   MUS.padG.gain.setTargetAtTime(T || tk === 'tavern' ? 0 : ARV[tk] ? .05 : .07, now, .3);
-  MUS.lp.frequency.setTargetAtTime(ARV[tk] ? 900 + MUS.inten * 1200 : 380 + MUS.inten * 1500, now, .5);
+  MUS.lp.frequency.setTargetAtTime(ARV[tk] && ARV[tk].warm ? 700 + MUS.inten * 700 : ARV[tk] ? 900 + MUS.inten * 1200 : 380 + MUS.inten * 1500, now, .5);
   if (save.set.music === 'off') return;
   const sd = ARV[tk] ? 60 / (ARV[tk].bpm + MUS.inten * 20) / 4 : tk === 'tavern' ? 60 / (132 + MUS.inten * 18) / 2 : T ? 60 / (T.bpm + MUS.inten * 8) / 4 : 60 / (62 + MUS.inten * 52) / 2;
   if (MUS.next < now) MUS.next = now + .05;
@@ -155,8 +185,8 @@ function sfx(kind, vol = 1) {
   lastSfx[kind] = now;
   const g = actx.createGain(); g.connect(masterGain); if (revSend) g.connect(revSend);
   const rv = (kind === 'ping' || kind === 'hit' || kind === 'kill' || kind === 'zap' || kind === 'shot' || kind === 'rifle' || kind === 'shotgun' || kind === 'sniper' || kind === 'plasma') ? .92 + Math.random() * .16 : 1;
-  const SS = save.set.sx || 'magic', tone = (type0, f0, f1, dur, v) => { const type = SS === 'arcade' ? (type0 === 'sawtooth' ? 'sawtooth' : 'square') : SS === 'soft' ? 'sine' : type0; if (SS === 'arcade') v *= .55; if (SS === 'soft') v *= .8; f0 *= rv; f1 *= rv; const o = actx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + dur); g.gain.setValueAtTime(v * vol, now); g.gain.exponentialRampToValueAtTime(.001, now + dur); o.connect(g); o.start(now); o.stop(now + dur); };
-  const noise = (dur, v0, f) => { const v = SS === 'soft' ? v0 * .35 : SS === 'arcade' ? v0 * .7 : v0; const s = actx.createBufferSource(); s.buffer = noiseBuf; const fl = actx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = f; s.connect(fl); fl.connect(g); g.gain.setValueAtTime(v * vol, now); g.gain.exponentialRampToValueAtTime(.001, now + dur); s.start(now); s.stop(now + dur); };
+  const SS = save.set.sx || 'magic', tone = (type0, f0, f1, dur, v) => { const type = SS === 'arcade' ? (type0 === 'sawtooth' ? 'sawtooth' : 'square') : SS === 'soft' ? 'sine' : type0; if (SS === 'arcade') v *= .55; if (SS === 'soft') v *= .8; const kk = f => f > 250 ? 250 + (f - 250) * .33 : f; f0 = kk(f0 * rv); f1 = kk(f1 * rv); const o = actx.createOscillator(); o.type = (type === 'square' || (type === 'sawtooth' && f0 > 300)) ? 'triangle' : type; o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + dur); g.gain.setValueAtTime(v * vol, now); g.gain.exponentialRampToValueAtTime(.001, now + dur); o.connect(g); o.start(now); o.stop(now + dur); };
+  const noise = (dur, v0, f) => { const v = SS === 'soft' ? v0 * .35 : SS === 'arcade' ? v0 * .7 : v0; const s = actx.createBufferSource(); s.buffer = noiseBuf; const fl = actx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = Math.min(f, 2400); s.connect(fl); fl.connect(g); g.gain.setValueAtTime(v * vol, now); g.gain.exponentialRampToValueAtTime(.001, now + dur); s.start(now); s.stop(now + dur); };
   switch (kind) {
     case 'shot': tone('sine', 900, 1800, .09, .3); tone('triangle', 1400, 500, .12, .2); noise(.05, .12, 9000); break;
     case 'rifle': tone('sine', 600, 1500, .12, .32); tone('sawtooth', 1200, 300, .1, .1); noise(.07, .15, 8000); break;

@@ -3,10 +3,10 @@
 const $ = id => document.getElementById(id);
 const PROF = (() => { try { const p = JSON.parse(localStorage.getItem('lff2d_profiles') || 'null'); if (p && p.list && p.list.length && p.list.some(x => x.id === p.cur)) return p; } catch (e) {} return {list: [{id: 'p1', name: 'Player 1'}], cur: 'p1'}; })();
 const SAVE_KEY = PROF.cur === 'p1' ? 'lff2d_save_v1' : 'lff2d_save_v1_' + PROF.cur;
-const DIFFS = {easy: {nm: 'Easy', hp: .7, dmg: .6, spd: .9, spawn: .75, gold: 1, ds: 'Slower, weaker zombies. Great for kids.'}, normal: {nm: 'Normal', hp: 1, dmg: 1, spd: 1, spawn: 1, gold: 1, ds: 'The intended challenge.'}, hard: {nm: 'Hard', hp: 1.4, dmg: 1.3, spd: 1.05, spawn: 1.25, gold: 1.25, ds: 'Tougher and more zombies. +25% gold.'}, nightmare: {nm: 'Nightmare', hp: 2, dmg: 1.7, spd: 1.12, spawn: 1.6, gold: 1.5, ds: 'Brutal. +50% gold.'}};
+const DIFFS = {easy: {nm: 'Easy', hp: .9, dmg: .8, spd: .95, spawn: 1, gold: 1, ds: 'Slower, weaker zombies. Good for kids.'}, normal: {nm: 'Normal', hp: 1.9, dmg: 2.1, spd: 1.1, spawn: 1.6, gold: 1, ds: 'The intended challenge. Upgrades matter.'}, hard: {nm: 'Hard', hp: 2.3, dmg: 2.2, spd: 1.15, spawn: 1.8, gold: 1.25, ds: 'Tough and crowded. +25% gold.'}, nightmare: {nm: 'Nightmare', hp: 3.2, dmg: 3, spd: 1.22, spawn: 2.3, gold: 1.5, ds: 'Brutal. +50% gold.'}};
 const DF = () => DIFFS[save.diff] || DIFFS.normal;
-let save = {gold: 0, best: 0, seen: 0, diff: 'normal', set: {music: 'on', track: 'arcane', sfx: 'on', gore: 'on'}};
-try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) { save = Object.assign(save, s); save.set = Object.assign({music: 'on', track: 'arcane', sfx: 'on', gore: 'on'}, s.set || {}); if (!save.set.av) { save.set.track = 'arcane'; save.set.av = 1; } } } catch (e) {}
+let save = {gold: 0, best: 0, seen: 0, diff: 'normal', set: {music: 'on', track: 'dusk', sfx: 'on', gore: 'on'}};
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) { save = Object.assign(save, s); save.set = Object.assign({music: 'on', track: 'dusk', sfx: 'on', gore: 'on'}, s.set || {}); if (!save.set.av || save.set.av < 2) { save.set.track = 'dusk'; save.set.av = 2; } } } catch (e) {}
 const defMeta = () => ({gems: 0, W: {pistol: 1}, WA: {}, AB: {lightning: 1}, AL: {}, EV: {}, PK: {hp: 0, dmg: 0, spd: 0, magic: 0, magnet: 0, luck: 0, cd: 0, res: 0, xp: 0}, ACH: {}, FU: {}, wAm: {}, ST: {runs: 0, kills: 0, time: 0, razed: 0, maxLevel: 1, evolves: 0, gold: 0, crates: 0, gemsFound: 0}});
 (function migrate() { const d = defMeta(); for (const k in d) { if (typeof d[k] === 'object') save[k] = Object.assign(d[k], save[k] || {}); else if (save[k] == null) save[k] = d[k]; } save.PK = Object.assign(d.PK, save.PK); save.ST = Object.assign(d.ST, save.ST); })();
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
@@ -256,7 +256,7 @@ function spawnZ() {
     Zs.push({x, y, vx: 0, vy: 0, type, d, hp: d.hp * sc, max: d.hp * sc, spd: d.spd * R(.88, 1.12) * Math.min(1.5, 1 + t / 500) * D.spd, r: d.r, dmg: (d.dmg + t / 110) * (1 + .2 * (G.bars | 0)) * D.dmg * (1 + .25 * (1 / (G.crowd || 1) - 1)), atk: 0, flash: 0, slow: 0, burn: 0, flip: 1, ph: R(0, 6.28), dead: false, side: Math.random() < .5 ? -1 : 1, hitT: 0, ouch: 0}); return;
   }
 }
-const zCap = () => (RS < .8 ? 55 : 85);
+const zCap = () => (RS < .8 ? 70 : 120);
 function blocked(x, y, r) { for (const o of OBJS) { if (o.dead) continue; const c = o.cr; if (x > c.x0 - r && x < c.x1 + r && y > c.y0 - r && y < c.y1 + r) return true; } return false; }
 let pnx = 0, pny = 0;
 function pushOut(a) {
@@ -393,8 +393,8 @@ function update(dt) {
   // player
   let [mx, my] = moveVec(); let sp = P.spd; P.dashCd = Math.max(0, (P.dashCd || 0) - dt); if (P.dashT > 0) { P.dashT -= dt; mx = P.dashX; my = P.dashY; sp *= 3.4; P.inv = Math.max(P.inv, .1); if (Math.random() < .7) sparks(P.x - mx * 20, P.y - 20, 1, 'rgba(120,255,200,1)', 90); } P.x += mx * sp * dt; P.y += my * sp * dt; pushOut(P); if (mx || my) { P.walk += dt * 11; if (Math.abs(mx) > .15) P.flip = mx < 0 ? -1 : 1; }
   // spawn
-  const rate = Math.max(.16, 1.15 - G.t * .0042) * (RS < .8 ? 1.3 : 1) / (DF().spawn * (G.crowd || 1)); spawnAcc += dt; while (spawnAcc > rate) { spawnAcc -= rate; spawnZ(); }
-  const DB = [360, 660, 900, 1080, 1290]; if (G.bars < DB.length && G.t > DB[G.bars]) { G.bars++; toast(G.bars === 3 ? 'STAGE CLEARED! ENDLESS MODE' : 'DEATH BAR: STRONGEST HORDE'); sfx('alarm', 1); shake(.6); for (let i = 0; i < 28; i++) spawnZ(); G.chestT = 0; if (G.bars === 3) G.gold += 300; }
+  const rate = Math.max(.12, .95 - G.t * .0042) * (RS < .8 ? 1.3 : 1) / (DF().spawn * (G.crowd || 1)); spawnAcc += dt; while (spawnAcc > rate) { spawnAcc -= rate; spawnZ(); }
+  const DB = [360, 660, 900, 1080, 1290]; if (G.bars < DB.length && G.t > DB[G.bars]) { G.bars++; toast(G.bars === 3 ? 'STAGE CLEARED! ENDLESS MODE' : 'DEATH BAR: STRONGEST HORDE'); sfx('alarm', 1); shake(.6); for (let i = 0; i < 40; i++) spawnZ(); G.chestT = 0; if (G.bars === 3) G.gold += 300; }
   if (G.t > G.nextHorde) { G.nextHorde += 55; toast('HORDE INCOMING'); sfx('alarm', .7); for (let i = 0; i < 14; i++) spawnZ(); }
   // zombies
   grid = new Map(); for (const z of Zs) { if (z.dead) continue; const k = ((z.x / 80) | 0) * 1000 + ((z.y / 80) | 0); const a = grid.get(k); if (a) a.push(z); else grid.set(k, [z]); }
@@ -699,7 +699,7 @@ function startRun() { $('modeTag').style.display = 'block'; show('menu', false);
 $('playMP').onclick = () => { unlockAudio(); show('mpBox', true); }; $('mpOk').onclick = () => show('mpBox', false);
 $('play').onclick = () => { unlockAudio(); if (!save.seen) { save.seen = 1; persist(); story(startRun); } else startRun(); };
 $('again').onclick = startRun; $('toMenu').onclick = toMenu;
-function updOpts() { $('optMusic').textContent = 'Music: ' + save.set.music; $('optTrack').textContent = 'Song: ' + ({arcane: '1 Heroic', mystic: '2 Mystic', battle: '3 Battle', crypt: '4 Crypt', tavern: '5 Tavern'}[save.set.track] || '1 Heroic') + ' (tap for next)'; $('optSfx').textContent = 'Sound: ' + save.set.sfx; $('optSx').textContent = 'Sfx style: ' + (save.set.sx || 'magic'); $('optGore').textContent = 'Gore: ' + save.set.gore; }
+function updOpts() { $('optMusic').textContent = 'Music: ' + save.set.music; $('optTrack').textContent = 'Song: ' + ({dusk: '1 Dusk', ember: '2 Ember', frontier: '3 Frontier', hollow: '4 Hollow', sunrise: '5 Sunrise'}[save.set.track] || '1 Dusk') + ' (tap for next)'; $('optSfx').textContent = 'Sound: ' + save.set.sfx; $('optSx').textContent = 'Sfx style: ' + (save.set.sx || 'magic'); $('optGore').textContent = 'Gore: ' + save.set.gore; }
 $('optGore').onclick = () => { save.set.gore = save.set.gore === 'off' ? 'on' : 'off'; persist(); updOpts(); };
 $('optMusic').onclick = () => { save.set.music = {on: 'low', low: 'off', off: 'on'}[save.set.music]; persist(); updOpts(); unlockAudio(); applyAudio(); };
 $('volMusic').value = Math.round((save.set.mv == null ? 1 : save.set.mv) * 100); $('volSfx').value = Math.round((save.set.sv == null ? 1 : save.set.sv) * 100);
@@ -708,7 +708,7 @@ $('volMusic').onchange = () => { persist(); unlockAudio(); };
 $('volSfx').oninput = e => { save.set.sv = e.target.value / 100; applyAudio(); };
 $('volSfx').onchange = () => { persist(); unlockAudio(); sfx('pickup', 1); };
 $('optSx').onclick = () => { save.set.sx = {magic: 'arcade', arcade: 'soft', soft: 'magic'}[save.set.sx || 'magic']; persist(); updOpts(); unlockAudio(); setTimeout(() => { sfx('shot', 1); setTimeout(() => sfx('hit', 1), 160); setTimeout(() => sfx('kill', 1), 320); setTimeout(() => sfx('pickup', 1), 520); }, 30); };
-$('optTrack').onclick = () => { save.set.track = {arcane: 'mystic', mystic: 'battle', battle: 'crypt', crypt: 'tavern', tavern: 'arcane', dark: 'arcane', grunge: 'arcane', alt: 'arcane'}[save.set.track] || 'arcane'; persist(); updOpts(); unlockAudio(); };
+$('optTrack').onclick = () => { save.set.track = {dusk: 'ember', ember: 'frontier', frontier: 'hollow', hollow: 'sunrise', sunrise: 'dusk'}[save.set.track] || 'dusk'; persist(); updOpts(); unlockAudio(); };
 $('optSfx').onclick = () => { save.set.sfx = save.set.sfx === 'on' ? 'off' : 'on'; persist(); updOpts(); unlockAudio(); applyAudio(); };
 $('exitBtn').onclick = () => { try { if (document.referrer) { location.href = document.referrer; return; } } catch (e) {} try { window.close(); } catch (e) {} setTimeout(() => history.length > 1 && history.back(), 200); };
 $('optSettings').onclick = () => show('settings', true); $('setBack').onclick = () => show('settings', false);
