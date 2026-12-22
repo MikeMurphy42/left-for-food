@@ -197,7 +197,7 @@ body.pc #btns{display:none}
 #menu .row2.big{flex-direction:column!important;gap:8px!important}#menu .row2.big button{flex:none!important;width:100%!important;min-height:44px!important}
 @media (max-height:520px){#menu{gap:4px!important}#logo{width:min(30vw,170px)!important}#menu .row2.big{gap:5px!important}#menu .row2.big button{min-height:34px!important;font-size:14px!important}#menu .row2.big button small{display:inline!important;margin-left:6px}#menu button#play{min-height:42px!important;font-size:17px!important}#menuStats{margin-top:0!important}}
 
-/* v0.9.10 layout: stats top, buttons bottom/left, middle open */
+/* v0.9.11 layout: stats top, buttons bottom/left, middle open */
 #menu{justify-content:flex-end!important;padding-bottom:calc(10px + var(--sa))!important}
 #menuStats{position:absolute!important;top:calc(6px + var(--st));left:50%;transform:translateX(-50%);width:auto!important;max-width:96vw;flex-wrap:nowrap!important;margin:0!important;background:rgba(0,0,0,.35);border-radius:20px;padding:3px 6px}
 #menuStats .chip,#menuStats button.chip{font-size:11px!important;padding:3px 8px!important}
@@ -206,6 +206,7 @@ body.pc #btns{display:none}
 @media (orientation:portrait){#menuStats{flex-wrap:wrap!important;justify-content:center;width:94vw!important;border-radius:14px}}
 @media (orientation:landscape){#menu{align-items:flex-start!important;padding-left:5vw!important;justify-content:center!important}#logo{left:5vw;transform:none;width:min(26vw,190px)!important;top:calc(34px + var(--st))}#menu button#play,#menu .row2.big{width:min(40vw,250px)!important}#menu{padding-top:60px!important}}
 #pm{z-index:28;background:rgba(0,0,0,.6)}#pmBox{max-width:340px}.pmcol{display:flex;flex-direction:column;gap:10px;align-items:stretch}.pmcol .go{width:100%!important;margin:0!important;min-height:48px}
+#btnDash{right:96px;bottom:6px;--c:#7dffc8}#btnMagic{right:4px;bottom:100px;--c:#b58cff}
 </style>
 </head>
 <body>
@@ -218,13 +219,13 @@ body.pc #btns{display:none}
   <div id="topR"><div class="chip g">&#9679; <b id="goldTxt">0</b></div><div class="chip">&#9760; <span id="killTxt">0</span></div><button id="btnPause">II</button></div>
   <div id="toast"></div>
   <div id="btns">
-    <button class="btn" id="btnAmmo"><span id="btnAmmoLbl">Standard</span><small>AMMO</small></button>
-    <button class="btn" id="btnWeap"><span id="btnWeapLbl">Pistol</span><small>GUN</small></button>
+    <button class="btn" id="btnMagic"><span id="btnMagicLbl">Goo</span><small>MAGIC</small></button><button class="btn" id="btnAmmo" style="display:none"><span id="btnAmmoLbl">Standard</span><small>AMMO</small></button>
+    <button class="btn" id="btnDash"><span>DASH</span><small>SPRINT</small></button><button class="btn" id="btnWeap" style="display:none"><span id="btnWeapLbl">Pistol</span><small>GUN</small></button>
     <button class="btn" id="btnBomb"><span id="btnBombLbl">Pipe Bomb x2</span><small>THROW</small></button>
   </div>
 </div>
 <div id="modeTag">SINGLE PLAYER</div>
-<div id="hint">WASD / arrows move &middot; Space pipe bomb &middot; gamepad works &middot; your magic casts by itself · v0.9.10</div>
+<div id="hint">WASD / arrows move &middot; Shift dash &middot; Q magic swap &middot; Space pipe bomb &middot; gamepad works &middot; your magic casts by itself · v0.9.11</div>
 <div id="loading" class="overlay show"><h1>LEFT FOR FOOD</h1><div class="bar"><div id="loadFill"></div></div><small id="loadTxt">Loading the night...</small></div>
 <div id="menu" class="overlay">
   <img id="logo" src="art/logo_left_for_food.webp" alt="Left for Food">

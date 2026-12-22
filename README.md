@@ -3,7 +3,7 @@
 Free browser zombie survivors-like (phone + PC). Gary, Indiana. A corporation's zombie bioweapon escaped, the buses left the player behind, and the player's powers come from zombie goo. **All magic, no guns** (guns may come back later as an option).
 Main reference game: **Magic Survival** (Android, by leme). Secondary: Soulstone Survivors, Halls of Torment, Scarlet Tower, Wizard of Legend.
 
-Current version: **v0.9.10** (see CHANGELOG.md). Playable: https://mikemurphy42.github.io/left-for-food/ (GitHub Pages, root of `main`).
+Current version: **v0.9.11** (see CHANGELOG.md). Playable: https://mikemurphy42.github.io/left-for-food/ (GitHub Pages, root of `main`).
 
 ## Rules from the owner (Mike) - always follow
 - Everything free: no paid hosting/APIs/assets, no user-generated content or chat, no real-money anything. Kids play it (gore allowed, Gore on/off switch exists, ON by default).
@@ -24,6 +24,9 @@ Current version: **v0.9.10** (see CHANGELOG.md). Playable: https://mikemurphy42.
 - `art/` - images (webp). Binary, upload through the GitHub web page (the API tool used so far can only push text).
 - Plain scripts, no bundler. Load order: audio, abil, rig, zrig, main, shop, dev, extras. Top-level `const/let` names are shared; do not reuse a name.
 - Saves are per-browser (localStorage). Saves menu can export/import codes.
+
+## Controls
+Move WASD/arrows/stick. Dash: Shift or DASH button. Magic swap: Q/E or MAGIC button (`MAGICS`, `save.magicOwn`, `swapMagic()` in main.js - add new magic types there). Pipe bomb: Space/THROW. Spells cast automatically.
 
 ## Balance (copied in structure from Magic Survival)
 Death bars at 6:00, 11:00, 15:00, 18:00, 21:30 - stronger hordes each time; bar 3 = stage cleared, endless after. Enemy HP/damage scale with time and bars. Meta perks are small and capped (Vitality +10%/lvl max 6, etc.). Fusions unlock in a run at player level 15 (rare) / 25 (epic) or if bought.

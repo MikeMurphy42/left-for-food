@@ -149,7 +149,7 @@ const cam = {x: 0, y: 0};
 const keys = {}, stick = {x: 0, y: 0, id: null, ox: 0, oy: 0}, pad = {x: 0, y: 0, prev: []};
 addEventListener('keydown', e => {
   if (keys[e.code]) return; keys[e.code] = 1;
-  if (G.state === 'play') { if (e.code === 'KeyQ') cycleWeapon(); if (e.code === 'KeyE') cycleAmmo(); if (e.code === 'Space') throwBomb(); if (e.code === 'Escape' || e.code === 'KeyP') pauseGame(true); }
+  if (G.state === 'play') { if (e.code === 'KeyQ' || e.code === 'KeyE') swapMagic(); if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') doDash(); if (e.code === 'Space') throwBomb(); if (e.code === 'Escape' || e.code === 'KeyP') pauseGame(true); }
   else if (G.state === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) pauseGame(false);
   else if (G.state === 'level') { if (e.code === 'Digit1') pickCard(0); if (e.code === 'Digit2') pickCard(1); if (e.code === 'Digit3') pickCard(2); if (e.code === 'ArrowLeft') selCard(-1); if (e.code === 'ArrowRight') selCard(1); if (e.code === 'Enter') pickCard(G.sel); }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -177,7 +177,7 @@ function pollPad() {
   const gp = (navigator.getGamepads ? navigator.getGamepads() : [])[0]; pad.x = pad.y = 0; if (!gp) return;
   const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0; if (Math.hypot(ax, ay) > .2) { pad.x = ax; pad.y = ay; }
   const b = gp.buttons.map(x => x.pressed); const hit = i => b[i] && !pad.prev[i];
-  if (G.state === 'play') { if (hit(2)) cycleAmmo(); if (hit(3)) cycleWeapon(); if (hit(0) || hit(5)) throwBomb(); if (hit(9)) pauseGame(true); if (b[14]) pad.x = -1; if (b[15]) pad.x = 1; if (b[12]) pad.y = -1; if (b[13]) pad.y = 1; }
+  if (G.state === 'play') { if (hit(1)) doDash(); if (hit(3)) swapMagic(); if (hit(0) || hit(5)) throwBomb(); if (hit(9)) pauseGame(true); if (b[14]) pad.x = -1; if (b[15]) pad.x = 1; if (b[12]) pad.y = -1; if (b[13]) pad.y = 1; }
   else if (G.state === 'pause' && hit(9)) pauseGame(false);
   else if (G.state === 'level') { if (hit(14)) selCard(-1); if (hit(15)) selCard(1); if (hit(0)) pickCard(G.sel); }
   else if (G.state === 'menu' && (hit(0) || hit(9))) startRun();
@@ -391,7 +391,7 @@ function update(dt) {
   if (G.hitStop > 0) { G.hitStop -= dt; dt *= .15; }
   G.t += dt; G.dtLast = dt; G.shake = Math.max(0, G.shake - dt * 2.4); G.hurt = Math.max(0, G.hurt - dt * 1.4); P.inv -= dt; P.hurt -= dt; P.aimT = (P.aimT || 0) - dt; P.recoil = Math.max(0, P.recoil - dt * 9);
   // player
-  const [mx, my] = moveVec(); const sp = P.spd; P.x += mx * sp * dt; P.y += my * sp * dt; pushOut(P); if (mx || my) { P.walk += dt * 11; if (Math.abs(mx) > .15) P.flip = mx < 0 ? -1 : 1; }
+  let [mx, my] = moveVec(); let sp = P.spd; P.dashCd = Math.max(0, (P.dashCd || 0) - dt); if (P.dashT > 0) { P.dashT -= dt; mx = P.dashX; my = P.dashY; sp *= 3.4; P.inv = Math.max(P.inv, .1); if (Math.random() < .7) sparks(P.x - mx * 20, P.y - 20, 1, 'rgba(120,255,200,1)', 90); } P.x += mx * sp * dt; P.y += my * sp * dt; pushOut(P); if (mx || my) { P.walk += dt * 11; if (Math.abs(mx) > .15) P.flip = mx < 0 ? -1 : 1; }
   // spawn
   const rate = Math.max(.16, 1.15 - G.t * .0042) * (RS < .8 ? 1.3 : 1) / (DF().spawn * (G.crowd || 1)); spawnAcc += dt; while (spawnAcc > rate) { spawnAcc -= rate; spawnZ(); }
   const DB = [360, 660, 900, 1080, 1290]; if (G.bars < DB.length && G.t > DB[G.bars]) { G.bars++; toast(G.bars === 3 ? 'STAGE CLEARED! ENDLESS MODE' : 'DEATH BAR: STRONGEST HORDE'); sfx('alarm', 1); shake(.6); for (let i = 0; i < 28; i++) spawnZ(); G.chestT = 0; if (G.bars === 3) G.gold += 300; }
@@ -792,3 +792,23 @@ function openBlessing() {
 }
 const _pickCard = pickCard; pickCard = function(i) { _pickCard(i); if (G.bless && G.state === 'play') { G.bless = false; openBlessing(); } };
 const _levelUp = levelUp; levelUp = function() { if (G.level % 10 === 0) G.bless = true; _levelUp(); };
+
+// ---- dash (short sprint) and magic swap
+function doDash() {
+  if (G.state !== 'play' || (P.dashCd || 0) > 0 || P.dashT > 0) return;
+  let [x, y] = moveVec(); if (!x && !y) { x = P.flip; y = 0; } const d = Math.hypot(x, y) || 1;
+  P.dashX = x / d; P.dashY = y / d; P.dashT = .2; P.dashCd = 2.5; if (Math.abs(x) > .15) P.flip = x < 0 ? -1 : 1;
+  sfx('zap', .4); sparks(P.x, P.y - 20, 10, 'rgba(120,255,200,1)', 220); dashBtn();
+}
+const MAGICS = {goo: 'Goo'};
+if (!save.magicOwn) save.magicOwn = ['goo']; if (!save.magic) save.magic = 'goo';
+function swapMagic() {
+  const own = save.magicOwn; if (own.length < 2) { toast('More magic unlocks later'); return; }
+  save.magic = own[(own.indexOf(save.magic) + 1) % own.length]; persist(); magicBtn(); toast('Magic: ' + MAGICS[save.magic]);
+}
+function magicBtn() { $('btnMagicLbl').textContent = MAGICS[save.magic] || 'Goo'; }
+function dashBtn() { const b = $('btnDash'); b.classList.toggle('off', (P.dashCd || 0) > 0); }
+setInterval(dashBtn, 150);
+$('btnDash').addEventListener('pointerdown', e => { e.stopPropagation(); doDash(); });
+$('btnMagic').addEventListener('pointerdown', e => { e.stopPropagation(); swapMagic(); });
+magicBtn();
