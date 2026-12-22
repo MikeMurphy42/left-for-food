@@ -19,3 +19,6 @@
 - Every sound slot has Prev/Next arrows that play the sound on each press, plus a PLAY button.
 - Each spell and fusion has its own Cast, Hit and (when it explodes) Explosion sound slots.
 - Knife sweep has its own sound slot. Choices saved on the device. Dev-menu tester button removed.
+
+## v0.9.19
+- Exit button now returns to the MAJIK GAMES hub (https://majikhub.github.io/) when played on GitHub Pages.

@@ -710,7 +710,7 @@ $('volSfx').onchange = () => { persist(); unlockAudio(); sfx('pickup', 1); };
 $('optSx').onclick = () => { save.set.sx = {magic: 'arcade', arcade: 'soft', soft: 'magic'}[save.set.sx || 'magic']; persist(); updOpts(); unlockAudio(); setTimeout(() => { sfx('shot', 1); setTimeout(() => sfx('hit', 1), 160); setTimeout(() => sfx('kill', 1), 320); setTimeout(() => sfx('pickup', 1), 520); }, 30); };
 $('optTrack').onclick = () => { save.set.track = {dusk: 'ember', ember: 'frontier', frontier: 'hollow', hollow: 'sunrise', sunrise: 'dusk'}[save.set.track] || 'dusk'; persist(); updOpts(); unlockAudio(); };
 $('optSfx').onclick = () => { save.set.sfx = save.set.sfx === 'on' ? 'off' : 'on'; persist(); updOpts(); unlockAudio(); applyAudio(); };
-$('exitBtn').onclick = () => { try { if (document.referrer) { location.href = document.referrer; return; } } catch (e) {} try { window.close(); } catch (e) {} setTimeout(() => history.length > 1 && history.back(), 200); };
+$('exitBtn').onclick = () => { try { if (/github\.io$/.test(location.hostname)) { location.href = 'https://majikhub.github.io/'; return; } } catch (e) {} try { if (document.referrer) { location.href = document.referrer; return; } } catch (e) {} try { window.close(); } catch (e) {} setTimeout(() => history.length > 1 && history.back(), 200); };
 $('optSettings').onclick = () => show('settings', true); $('setBack').onclick = () => show('settings', false);
 $('optStory').onclick = () => story(() => {});
 function story(done) {
