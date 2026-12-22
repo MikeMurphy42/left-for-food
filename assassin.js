@@ -3,7 +3,7 @@
 // Knives orbit evenly around the body. Auto-attack: thrust, sometimes a dual thrust, and every 3rd attack an
 // overhead sweep that alternates down-slash / up-slash. Hits spawn a white slash crescent + a soft swoosh sound.
 (() => {
-  const NAMES = ['hood_f', 'hood_f_hurt', 'hood_s', 'hood_b', 'body_f', 'body_s', 'body_b', 'boot_s', 'blade_0', 'blade_1', 'blade_2', 'blade_3', 'handle_0', 'handle_1', 'handle_2', 'knife_throw'];
+  const NAMES = ['hood_f', 'hood_f_hurt', 'hood_s', 'hood_b', 'body_f', 'body_s', 'body_b', 'boot_s', 'blade_0', 'blade_1', 'blade_2', 'blade_3', 'handle_0', 'handle_1', 'handle_2', 'knife_throw', 'arm_hl', 'arm_hr', 'arm_fl', 'arm_fr', 'arm_sl', 'arm_sr'];
   const A = {}; let loaded = 0;
   NAMES.forEach(n => { const im = new Image(); im.onload = () => loaded++; im.src = 'art/asn/' + n + '.webp'; A[n] = im; });
   const ready = () => loaded === NAMES.length;
@@ -94,15 +94,15 @@
       ctx.restore();
     }
   }
-  // procedural arms (sleeve + hand): swing when walking, flinch when hit, thrust out when knives attack. Swap for art later.
+  // arms: real art (LFF_Arms_Sheet_v2). swing while walking, flinch when hit, raised out when the knives attack
+  const AK = .2, APIV = {hl: [.62, .1], hr: [.38, .1], fl: [.86, .32], fr: [.14, .32], sl: [.5, .1], sr: [.5, .1]};
   function drawArm(sx, sy, side, view, flip, pm, w, lift) {
-    const L = 40 * S, ph = side * (view === 's' ? 1 : 1);
-    let a = Math.sin(w + (side > 0 ? 0 : Math.PI)) * .55 * pm, ex, ey;
-    if (view === 's') { a = Math.sin(w + (side > 0 ? 0 : Math.PI)) * .7 * pm; a = a * (1 - lift) + -1.7 * lift; ex = sx + Math.sin(a) * L * flip; ey = sy + Math.cos(a) * L; }
-    else { const o = (.35 + .9 * lift) * side; a = a * .3; ex = sx + side * (6 + Math.abs(Math.sin(o)) * L * .55) + Math.sin(a) * 6; ey = sy + Math.cos(o * (1 - lift * .6)) * L - lift * 14; }
-    ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#1c1626'; ctx.lineWidth = 15 * S; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
-    ctx.strokeStyle = '#6a6f80'; ctx.lineWidth = 10.5 * S; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
-    ctx.fillStyle = '#d9a98b'; ctx.strokeStyle = '#1c1626'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex, ey, 6.5 * S, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.restore();
+    let a = Math.sin(w + (side > 0 ? 0 : Math.PI)) * (view === 's' ? .7 : .35) * pm, key, rot;
+    if (view === 's') { key = side > 0 ? 'sr' : 'sl'; a = a * (1 - lift) - 1.6 * lift; rot = -a; }
+    else if (lift > .35) { key = side < 0 ? 'fl' : 'fr'; rot = side * -.15 * lift; }
+    else { key = side < 0 ? 'hl' : 'hr'; rot = a * side * .5 + side * .1; }
+    const im = A['arm_' + key], pv = APIV[key], iw = im.width * AK, ih = im.height * AK;
+    ctx.save(); ctx.translate(sx, sy); if (view === 's') ctx.scale(flip, 1); ctx.rotate(rot); ctx.drawImage(im, -iw * pv[0], -ih * pv[1], iw, ih); ctx.restore();
   }
   function armLift() { let l = 0; for (const k of K.list) if (k.st) l = Math.max(l, k.ext || 0); if ((P.hurt || 0) > 0) l = Math.max(l, Math.min(1, P.hurt * 3)); return l; }
   function drawBody(view, flip, pm) {

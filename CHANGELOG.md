@@ -45,3 +45,6 @@
 - MAIN MAGIC: six swappable weapons (Magic Bolt, Voltage laser, Lightning chain, Fireball, Implosion, Explosion). Each has its own cooldown; the held one auto-casts; tap MAGIC (or Q/E) to swap, and a swap to a ready weapon fires at once. Unlock and level them in Shop > MAIN (permanent).
 - Implosion drags zombies into a pile; Explosion right after is 50% stronger with a COMBO. Lightning jumps farther after an Implosion. Casting two different weapons quickly gives SPELL WEAVE (+15% damage).
 - SPELL TEAMWORK for every spell, fusion, ammo and bomb: shocked +20%; fire+shock OVERLOAD pop; ice SHATTER; frozen+shocked SUPERCONDUCT; cold+fire STEAM; poison+shock NERVE TOXIN; fire+poison hotter; burning/poison/frozen/shocked zombies pass effects on when they die; fire and poison spread through packs; explosions hit burning, gassy or packed crowds harder, GAS IGNITES.
+
+## v0.9.25
+- Real arms in the game from GemSheet LFF_Arms_Sheet_v2 (steel sleeves, red cuffs, dark gloves): they swing when walking, raise when the knives attack or you get hit.
