@@ -36,3 +36,7 @@
 ## v0.9.22
 - 14 new real songs (free CC0 music from OpenAssets by Ant Games, no credit required): Gathering Storm, Glowing Wetlands, Quiet Dread, Glass City Night, Dusk Caravan, Urgent Marimba, Desert Tension, War Drums, Heavy Storm Cello, Red Canyon, Arena Fight, Fortress Fight, Castle Duel, Boss Battle.
 - Settings > Audio Customization > Music: pick songs for main menu, in-game and battle (battle song fades in when the fight gets intense). New defaults: menu Gathering Storm, in-game Desert Tension, battle Arena Fight. Old synth songs are still there.
+
+## v0.9.23
+- Player drawn at 4/5 size. Knives orbit farther out (84 to 118).
+- Simple arms (placeholder): swing while walking, flinch when hit, reach out when knives attack. Ready to be replaced by Gemini arm art.

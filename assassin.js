@@ -7,7 +7,7 @@
   const A = {}; let loaded = 0;
   NAMES.forEach(n => { const im = new Image(); im.onload = () => loaded++; im.src = 'art/asn/' + n + '.webp'; A[n] = im; });
   const ready = () => loaded === NAMES.length;
-  const S = 1.0, KS = .58, Q = S / .62, ORB_R = 84, BLADES = [0, 1, 2, 3, 0, 1], HANDLES = [0, 1, 2, 0, 1, 2];
+  const S = 1.0, KS = .58, Q = S / .62, ORB_R = 118, BLADES = [0, 1, 2, 3, 0, 1], HANDLES = [0, 1, 2, 0, 1, 2];
   const kc = {};
   function knifeImg(i) {
     const b = BLADES[i % 6], h = HANDLES[i % 6], key = b + '_' + h; if (kc[key]) return kc[key];
@@ -94,6 +94,17 @@
       ctx.restore();
     }
   }
+  // procedural arms (sleeve + hand): swing when walking, flinch when hit, thrust out when knives attack. Swap for art later.
+  function drawArm(sx, sy, side, view, flip, pm, w, lift) {
+    const L = 40 * S, ph = side * (view === 's' ? 1 : 1);
+    let a = Math.sin(w + (side > 0 ? 0 : Math.PI)) * .55 * pm, ex, ey;
+    if (view === 's') { a = Math.sin(w + (side > 0 ? 0 : Math.PI)) * .7 * pm; a = a * (1 - lift) + -1.7 * lift; ex = sx + Math.sin(a) * L * flip; ey = sy + Math.cos(a) * L; }
+    else { const o = (.35 + .9 * lift) * side; a = a * .3; ex = sx + side * (6 + Math.abs(Math.sin(o)) * L * .55) + Math.sin(a) * 6; ey = sy + Math.cos(o * (1 - lift * .6)) * L - lift * 14; }
+    ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#1c1626'; ctx.lineWidth = 15 * S; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.strokeStyle = '#6a6f80'; ctx.lineWidth = 10.5 * S; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.fillStyle = '#d9a98b'; ctx.strokeStyle = '#1c1626'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex, ey, 6.5 * S, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  function armLift() { let l = 0; for (const k of K.list) if (k.st) l = Math.max(l, k.ext || 0); if ((P.hurt || 0) > 0) l = Math.max(l, Math.min(1, P.hurt * 3)); return l; }
   function drawBody(view, flip, pm) {
     const w = P.walk, hopL = pm * Math.max(0, Math.sin(w)) * 10, hopR = pm * Math.max(0, -Math.sin(w)) * 10;
     const body = A['body_' + view], hoodN = view === 'f' ? ((P.hurt || 0) > 0 ? 'hood_f_hurt' : 'hood_f') : 'hood_' + view, hood = A[hoodN], boot = A.boot_s;
@@ -101,10 +112,12 @@
     const bodyY = bBot - 2 + Math.abs(Math.sin(w)) * 0;
     if (view === 's') {
       const fx = flip, bx = Math.sin(w) * 13 * pm; dimg(boot, -bx * fx - 3 * fx, -hopL, .5, 1, bs, fx); dimg(boot, bx * fx + 3 * fx, -hopR, .5, 1, bs, fx);
-      dimg(body, 0, bodyY, .5, 1, S, flip); dimg(hood, 3 * flip, hy, .5, 1, S, flip);
+      const sy = bTop + bh * .36, sx = 2 * flip, lf = armLift();
+      drawArm(sx - 3 * flip, sy, -1, 's', flip, pm, w, 0);
+      dimg(body, 0, bodyY, .5, 1, S, flip); drawArm(sx, sy, 1, 's', flip, pm, w, lf); dimg(hood, 3 * flip, hy, .5, 1, S, flip);
     } else {
       dimg(boot, -21, -hopL, .5, 1, bs, -1); dimg(boot, 21, -hopR, .5, 1, bs, 1);
-      dimg(body, 0, bodyY, .5, 1, S, 1); dimg(hood, 0, hy, .5, 1, S, 1);
+      dimg(body, 0, bodyY, .5, 1, S, 1); { const sy = bTop + bh * .38, sh = bw * .3, lf = armLift(); drawArm(-sh, sy, -1, view, 1, pm, w, lf); drawArm(sh, sy, 1, view, 1, pm, w, lf); } dimg(hood, 0, hy, .5, 1, S, 1);
     }
     return {bTop, bh, bw};
   }
@@ -122,12 +135,12 @@
     // aura glow
     if (window.AURA > 0 && !dead) { const gr = Math.max(120, Math.min(window.AURA * .8, 220)), pl = .93 + .07 * Math.sin(G.t * 1.3); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -58, gr * .15, 0, -58, gr * pl); g.addColorStop(0, 'rgba(190,150,255,.0)'); g.addColorStop(.7, 'rgba(190,150,255,.22)'); g.addColorStop(1, 'rgba(190,150,255,0)'); ctx.fillStyle = g; ctx.fillRect(-gr * 1.2, -58 - gr * 1.2, gr * 2.4, gr * 2.4); ctx.restore(); }
     if (dead) { const u = Math.min(1, (P.dieT || 0) / .5); ctx.rotate(u * 1.45 * (flip)); ctx.scale(1 + .1 * u, 1 - .15 * u); }
-    const c = {x: 0, y: -58};
+    const c = {x: 0, y: -46};
     // knives behind (upper half of orbit)
     const list = dead ? [] : K.list; const kb = [], kf = [];
     list.forEach((k, i) => { const th = k.base; (Math.sin(th) < -.2 && !k.st ? kb : kf).push([k, i]); });
     for (const [k, i] of kb) drawKnife(k, i, c);
-    drawBody(view, flip, pm);
+    ctx.save(); ctx.scale(.8, .8); drawBody(view, flip, pm); ctx.restore();
     for (const [k, i] of kf) drawKnife(k, i, c);
     ctx.restore();
     drawSlashes();
