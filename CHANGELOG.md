@@ -54,3 +54,7 @@
 
 ## v0.9.27
 - Developer options: Main Magic unlock all / max all / reset, +100,000 gold, set gold to 0, reset upgrades, reset character to 0. The old Unlock / Max / Lock everything buttons now include Main Magic.
+
+## v0.9.28
+- Game feel pack: gold flash + big banner + sparks + brief slow-mo on every wave clear; BOSS WAVE every 5th wave (boss drops a gold shower, BOSS DOWN banner); 10% CRIT hits (x2, yellow CRIT!); hit squash on every zombie; tiny freeze on heavy hits; kill streak bonus every 25 kills; level-up vacuum pulls all XP to you with a ring; dash afterimages; SECOND WIND once per run (a killing blow leaves you at 30% HP, shoves zombies away, 2.5 s safety).
+- Dev options: Skip to wave 5 / 10 / 15, and MASTER RESET (wipes everything incl. best time, asks to confirm).

@@ -178,6 +178,8 @@
     DV.maxAll = function () { for (const k of ORDER) save.mw[k] = 5; _ma(); };
     DV.lockAll = function () { save.mw = {bolt: 1}; cur = 'bolt'; save.mwCur = 'bolt'; magicBtn(); _la(); };
     const zeroPK = () => { for (const k in save.PK) save.PK[k] = 0; };
+    const skipTo = n => { if (!(typeof G !== 'undefined' && G.state === 'play' && G.wave)) { toast('Start a run first'); return; } G.wave = n - 1; G.waveT = G.waveDur + 1; };
+    mk('Skip to wave 5 (boss wave)', () => skipTo(5)); mk('Skip to wave 10 (boss wave)', () => skipTo(10)); mk('Skip to wave 15', () => skipTo(15));
     mk('Main Magic: unlock all (Lv 1)', () => { for (const k of ORDER) save.mw[k] = save.mw[k] || 1; });
     mk('Main Magic: max all (Lv 5)', () => { for (const k of ORDER) save.mw[k] = 5; });
     mk('Main Magic: reset to bolt only', () => { save.mw = {bolt: 1}; cur = 'bolt'; save.mwCur = 'bolt'; magicBtn(); });
@@ -185,6 +187,65 @@
     mk('Set gold to 0', () => { save.gold = 0; });
     mk('Reset upgrades (perks, spells, guns, magic)', () => { zeroPK(); save.W = {pistol: 1}; save.WA = {}; save.AB = {lightning: 1}; save.AL = {}; save.EV = {}; save.FU = {}; save.mw = {bolt: 1}; cur = 'bolt'; save.mwCur = 'bolt'; magicBtn(); });
     mk('Reset character to 0 (keeps best time)', () => { zeroPK(); save.gold = 0; save.gems = 0; save.W = {pistol: 1}; save.WA = {}; save.AB = {lightning: 1}; save.AL = {}; save.EV = {}; save.FU = {}; save.mw = {bolt: 1}; cur = 'bolt'; save.mwCur = 'bolt'; magicBtn(); });
+    mk('MASTER RESET: wipe EVERYTHING (best time too) and restart', () => { if (!confirm('MASTER RESET: erase ALL progress for this profile (gold, gems, upgrades, best time, achievements)? This cannot be undone.')) return; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} save = null; window.onbeforeunload = null; location.reload(); });
   })();
+
+  // ================= GAME FEEL PACK =================
+  // flash overlay + big banner (HTML, cheap)
+  const ov = document.createElement('div'); ov.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;z-index:9;transition:opacity .5s ease-out;background:radial-gradient(circle,rgba(255,225,120,.0) 20%,rgba(255,200,60,.55) 100%)'; (document.getElementById('game') || document.body).appendChild(ov);
+  const flash = c => { ov.style.background = 'radial-gradient(circle,rgba(255,255,255,0) 25%,' + c + ' 100%)'; ov.style.transition = 'none'; ov.style.opacity = 1; requestAnimationFrame(() => requestAnimationFrame(() => { ov.style.transition = 'opacity .6s ease-out'; ov.style.opacity = 0; })); };
+  const ban = document.createElement('div'); ban.style.cssText = 'position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);pointer-events:none;opacity:0;z-index:9;font:900 46px system-ui,sans-serif;letter-spacing:.08em;color:#ffe27a;text-shadow:0 4px 0 #8a4b00,0 0 24px rgba(255,200,60,.9);white-space:nowrap;transition:none'; (document.getElementById('game') || document.body).appendChild(ban);
+  const banner = (t, col) => { ban.textContent = t; ban.style.color = col || '#ffe27a'; ban.style.transition = 'none'; ban.style.opacity = 1; ban.style.transform = 'translate(-50%,-50%) scale(.5)'; requestAnimationFrame(() => requestAnimationFrame(() => { ban.style.transition = 'transform .35s cubic-bezier(.2,1.6,.4,1), opacity .5s ease-in 1.1s'; ban.style.transform = 'translate(-50%,-50%) scale(1)'; ban.style.opacity = 0; })); };
+  // 1 wave clear payoff: gold flash, banner, coin shower, slow-mo beat
+  let lastEnd = false, streak = 0, streakT = 0, bossW = {}, pull = 0, lastLv = 1, bestStreak = 0;
+  const _u3 = update;
+  update = function (dt) {
+    _u3(dt);
+    if (G.state !== 'play') return;
+    if (G.waveEnding && !lastEnd) { lastEnd = true; flash('rgba(255,200,60,.65)'); banner('WAVE ' + G.wave + ' CLEARED!'); G.hitStop = Math.max(G.hitStop, .25); for (let i = 0; i < 14; i++) fx({k: 'spk', x: P.x + R(-40, 40), y: P.y - 40, vx: R(-300, 300), vy: R(-420, -120), d: R(.5, .9), col: 'rgba(255,215,80,1)'}); }
+    if (!G.waveEnding) lastEnd = false;
+    // 2 boss on every 5th wave
+    if (G.wave && G.wave % 5 === 0 && !bossW[G.wave] && G.waveT > 1.5 && !G.waveEnding) { bossW[G.wave] = 1; G.nextBoss = G.t; banner('BOSS WAVE!', '#ff6a6a'); flash('rgba(255,40,40,.5)'); shake(.6); sfx('alarm', .8); }
+    // 3 kill streak
+    streakT -= dt; if (streakT <= 0) { if (streak >= 10) textFx(P.x, P.y - 130, 'STREAK ' + streak + ' ENDED', '#aaa', 13); streak = 0; }
+    // 4 level-up vacuum: all XP flies to you
+    if (G.level > lastLv) { lastLv = G.level; pull = 1.3; textFx(P.x, P.y - 110, 'LEVEL ' + G.level + '!', '#9fe8ff', 22); fx({k: 'ring', x: P.x, y: P.y, r0: 10, r1: 300, d: .5, col: 'rgba(160,230,255,.9)'}); }
+    if (pull > 0) { pull -= dt; for (const g of gems) if (g.k === 'xp') { const dx = P.x - g.x, dy = P.y - g.y, d = Math.hypot(dx, dy) || 1, v = Math.min(d, 700 * dt); g.x += dx / d * v; g.y += dy / d * v; } }
+    // 5 dash afterimages
+    if (P.dashT > 0 && Math.random() < .8) fx({k: 'glow', x: P.x, y: P.y - 40, s: 90, d: .3, col: 'rgba(120,255,200,.9)'});
+    for (const z of Zs) if (z.sq > 0) z.sq -= dt;
+  };
+  const _nr2 = newRun; newRun = function () { _nr2.apply(this, arguments); bossW = {}; lastEnd = false; streak = 0; pull = 0; lastLv = 1; G.sw = 0; };
+  // 6 hit squash on zombies
+  const _dz = drawZombie;
+  drawZombie = function (z) {
+    if (z.sq > 0) { const k = Math.sin(Math.min(1, z.sq / .16) * Math.PI) * .16; ctx.save(); ctx.translate(z.x, z.y); ctx.scale(1 + k, 1 - k); ctx.translate(-z.x, -z.y); _dz(z); ctx.restore(); } else _dz(z);
+  };
+  // 7 crits + squash + streak (hooks the damage function every spell/gun/bomb goes through)
+  const _zh2 = zHit;
+  zHit = function (z, dmg, kx, ky, tag) {
+    if (!z.dead && G.state === 'play') {
+      z.sq = .16;
+      if (tag !== 'nt' && Math.random() < .1) { dmg *= 2; textFx(z.x, z.y - 90, 'CRIT!', '#ffe14a', 17); }
+      if (dmg >= 60 && z.type !== 'boss') G.hitStop = Math.max(G.hitStop, .03);
+    }
+    const was = z.dead || z.hp <= 0; _zh2(z, dmg, kx, ky, tag);
+    if (!was && z.hp <= 0 && G.state === 'play') {
+      streak++; streakT = 2.2; if (streak > bestStreak) bestStreak = streak;
+      if (streak % 25 === 0) { textFx(P.x, P.y - 130, streak + ' KILL STREAK!', '#ff9a3d', 22); G.gold += 5; flash('rgba(255,150,60,.3)'); }
+      if (z.type === 'boss') { for (let i = 0; i < 18; i++) gems.push({x: z.x + R(-60, 60), y: z.y + R(-40, 40), v: 3 + (G.t / 120 | 0), k: 'gold', t: 0}); banner('BOSS DOWN!', '#7dff9b'); flash('rgba(255,255,255,.7)'); G.hitStop = Math.max(G.hitStop, .3); shake(1); }
+    }
+  };
+  // 8 Second Wind: once per run, a killing blow instead leaves you at 30% HP, pushes zombies away and gives 2.5s of safety
+  const _hp = hurtPlayer;
+  hurtPlayer = function (d) {
+    if (!G.god && !G.sw && G.state === 'play' && P.inv <= 0 && P.hp - d * (1 - .05 * save.PK.res) <= 0) {
+      G.sw = 1; P.hp = P.max * .3; P.inv = 2.5; G.hitStop = .3; shake(1); flash('rgba(120,220,255,.6)'); banner('SECOND WIND!', '#9fe8ff'); sfx('level', 1);
+      fx({k: 'ring', x: P.x, y: P.y, r0: 20, r1: 420, d: .6, col: 'rgba(160,230,255,.9)'});
+      for (const z of Zs) if (!z.dead) { const dx = z.x - P.x, dy = z.y - P.y, dd = Math.hypot(dx, dy) || 1; if (dd < 420) { z.vx += dx / dd * 700; z.vy += dy / dd * 700; z.stun = Math.max(z.stun || 0, .8); } }
+      return;
+    }
+    _hp(d);
+  };
   window.__mm = {cast: tryCast, cds: () => cds, cur: () => cur, set: k => { cur = k; }};
 })();
