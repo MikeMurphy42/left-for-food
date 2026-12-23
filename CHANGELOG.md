@@ -96,3 +96,6 @@
 ## v0.9.39
 - Story stops: the stop name and progress bar sit under the timer, and the wave number and 1000000000 countdown are hidden in story, so nothing overlaps.
 - Knives: you start with ONE knife (Floating Knife cards add more, max 6) and they orbit 3x faster.
+
+## v0.9.40
+- Diary notes screen shows the new note picture.
