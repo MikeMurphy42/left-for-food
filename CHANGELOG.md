@@ -86,3 +86,6 @@
 
 ## v0.9.36
 - Fix: story stop no longer freezes on the first-spell pick. Added EXIT STOP button during story stops.
+
+## v0.9.37
+- Fewer but much stronger zombies (about 25% fewer, 2x+ health, more damage). Leveling is slower: each level needs more XP.
