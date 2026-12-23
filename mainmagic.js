@@ -200,6 +200,20 @@
     const zeroPK = () => { for (const k in save.PK) save.PK[k] = 0; };
     const skipTo = n => { if (!(typeof G !== 'undefined' && G.state === 'play' && G.wave)) { toast('Start a run first'); return; } G.wave = n - 1; G.waveT = G.waveDur + 1; };
     mk('Skip to wave 5 (boss wave)', () => skipTo(5)); mk('Skip to wave 10 (boss wave)', () => skipTo(10)); mk('Skip to wave 15', () => skipTo(15));
+    // master difficulty sliders (saved on this device; they change TUNE live)
+    (function () {
+      const rows = [['hp', 'Enemy health x', .3, 8, .1], ['dmg', 'Enemy damage x', .3, 5, .1], ['spawn', 'Enemy amount x', .3, 3, .05], ['spd', 'Enemy speed x', .5, 2, .05], ['ramp', 'Growth per wave', 0, .4, .01], ['xpg', 'Level-up slowness', 1.05, 1.6, .01]];
+      const box = document.createElement('div'); box.style.cssText = 'grid-column:1/-1;padding:8px;border:1px solid rgba(255,255,255,.25);border-radius:10px;margin:6px 0'; box.innerHTML = '<b style="font-size:12px;letter-spacing:.1em">DIFFICULTY MASTER</b>';
+      const save2 = () => { try { localStorage.setItem('lff_tune', JSON.stringify(TUNE)); } catch (e) {} };
+      for (const [k, nm, lo, hi, st] of rows) {
+        const r = document.createElement('div'); r.style.cssText = 'display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px';
+        const l = document.createElement('span'); l.style.cssText = 'flex:0 0 120px;text-align:left'; const i = document.createElement('input'); i.type = 'range'; i.min = lo; i.max = hi; i.step = st; i.value = TUNE[k]; i.style.flex = '1';
+        const v = document.createElement('span'); v.style.cssText = 'width:42px;text-align:right'; const up = () => { l.textContent = nm; v.textContent = (+TUNE[k]).toFixed(2); };
+        i.oninput = () => { TUNE[k] = +i.value; up(); save2(); }; up(); r.append(l, i, v); box.appendChild(r);
+      }
+      const rs = document.createElement('button'); rs.textContent = 'Reset difficulty'; rs.className = first.className; rs.onclick = () => { Object.assign(TUNE, {hp: 3.4, ramp: .12, spawn: .85, dmg: 1.6, wsp: 1, spd: 1, xpg: 1.28}); save2(); box.querySelectorAll('input').forEach((el, n) => { el.value = TUNE[rows[n][0]]; el.dispatchEvent(new Event('input')); }); }; box.appendChild(rs);
+      host.appendChild(box);
+    })();
     mk('Story: unlock all stops', () => window.__story && window.__story.unlockAll());
     mk('Main Magic: unlock all (Lv 1)', () => { for (const k of ORDER) save.mw[k] = save.mw[k] || 1; });
     mk('Main Magic: max all (Lv 5)', () => { for (const k of ORDER) save.mw[k] = 5; });

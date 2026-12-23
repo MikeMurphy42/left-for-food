@@ -5,7 +5,8 @@ const PROF = (() => { try { const p = JSON.parse(localStorage.getItem('lff2d_pro
 const SAVE_KEY = PROF.cur === 'p1' ? 'lff2d_save_v1' : 'lff2d_save_v1_' + PROF.cur;
 const DIFFS = {easy: {nm: 'Easy', hp: .9, dmg: .8, spd: .95, spawn: 1, gold: 1, ds: 'Slower, weaker zombies. Good for kids.'}, normal: {nm: 'Normal', hp: 1.9, dmg: 2.1, spd: 1.1, spawn: 1.6, gold: 1, ds: 'The intended challenge. Upgrades matter.'}, hard: {nm: 'Hard', hp: 2.3, dmg: 2.2, spd: 1.15, spawn: 1.8, gold: 1.25, ds: 'Tough and crowded. +25% gold.'}, nightmare: {nm: 'Nightmare', hp: 3.2, dmg: 3, spd: 1.22, spawn: 2.3, gold: 1.5, ds: 'Brutal. +50% gold.'}};
 const DF = () => DIFFS[save.diff] || DIFFS.normal;
-const TUNE = {hp: 3.4, ramp: .12, spawn: .85, dmg: 1.6, wsp: 1.0};
+const TUNE = {hp: 3.4, ramp: .12, spawn: .85, dmg: 1.6, wsp: 1.0, spd: 1, xpg: 1.28};
+try { Object.assign(TUNE, JSON.parse(localStorage.getItem('lff_tune') || '{}')); } catch (e) {}
 const tuneHp = () => TUNE.hp * (1 + TUNE.ramp * Math.max(0, (G.wave || 1) - 1));
 let save = {gold: 0, best: 0, seen: 0, diff: 'normal', set: {music: 'on', track: 'dusk', sfx: 'on', gore: 'on'}};
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) { save = Object.assign(save, s); save.set = Object.assign({music: 'on', track: 'dusk', sfx: 'on', gore: 'on'}, s.set || {}); if (!save.set.av || save.set.av < 2) { save.set.track = 'dusk'; save.set.av = 2; } } } catch (e) {}
@@ -255,7 +256,7 @@ function spawnZ() {
   for (let k = 0; k < 8; k++) {
     const a = R(0, 6.28), dist = Math.hypot(W, H) / Z * .5 + 140, x = clamp(P.x + Math.cos(a) * dist, 60, WW - 60), y = clamp(P.y + Math.sin(a) * dist, 60, WW - 60);
     if (Math.hypot(x - P.x, y - P.y) < Math.min(W, H) / Z * .5 + 20) continue; if (blocked(x, y, 24)) continue;
-    Zs.push({x, y, vx: 0, vy: 0, type, d, hp: d.hp * sc, max: d.hp * sc, spd: d.spd * R(.88, 1.12) * Math.min(1.5, 1 + t / 500) * D.spd, r: d.r, dmg: (d.dmg + t / 110) * (1 + .2 * (G.bars | 0)) * D.dmg * TUNE.dmg * (1 + .25 * (1 / (G.crowd || 1) - 1)), atk: 0, flash: 0, slow: 0, burn: 0, flip: 1, ph: R(0, 6.28), dead: false, side: Math.random() < .5 ? -1 : 1, hitT: 0, ouch: 0}); return;
+    Zs.push({x, y, vx: 0, vy: 0, type, d, hp: d.hp * sc, max: d.hp * sc, spd: d.spd * R(.88, 1.12) * Math.min(1.5, 1 + t / 500) * D.spd * TUNE.spd, r: d.r, dmg: (d.dmg + t / 110) * (1 + .2 * (G.bars | 0)) * D.dmg * TUNE.dmg * (1 + .25 * (1 / (G.crowd || 1) - 1)), atk: 0, flash: 0, slow: 0, burn: 0, flip: 1, ph: R(0, 6.28), dead: false, side: Math.random() < .5 ? -1 : 1, hitT: 0, ouch: 0}); return;
   }
 }
 const zCap = () => (RS < .8 ? 70 : 120);
@@ -430,7 +431,7 @@ function update(dt) {
       fx({k: 'sprk', x: g.x, y: g.y - 10, d: .3, img: 'pickup_sparkle', s: 60, rot: 0, add: 1});
     }
   }
-  if (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.level++; G.xpNext = Math.round(G.xpNext * 1.28 + 4); levelUp(); }
+  if (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.level++; G.xpNext = Math.round(G.xpNext * TUNE.xpg + 4); levelUp(); }
   // objects: smoke / fire / flashes / alpha
   for (const o of OBJS) {
     if (o.dead) continue; o.flash -= dt; const behind = o.b && P.y < o.bottom - 10 && P.y > o.y - o.bh / 2 - 20 && Math.abs(P.x - o.x) < o.bw / 2; o.alpha += ((behind ? .5 : 1) - o.alpha) * Math.min(1, dt * 10);

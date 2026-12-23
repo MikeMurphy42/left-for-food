@@ -89,3 +89,6 @@
 
 ## v0.9.37
 - Fewer but much stronger zombies (about 25% fewer, 2x+ health, more damage). Leveling is slower: each level needs more XP.
+
+## v0.9.38
+- Developer panel: DIFFICULTY MASTER sliders (enemy health, damage, amount, speed, growth per wave, level-up slowness). Saved on the device; Reset difficulty button.
