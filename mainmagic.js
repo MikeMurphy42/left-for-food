@@ -54,7 +54,7 @@
     }
     return true;
   }
-  function tryCast(k) { if ((cds[k] || 0) > 0 || lock > 0) return false; if (!cast(k)) return false; if (lastK && lastK !== k && G.t - lastT < 2.5) { if (!(weave > 0)) textFx(P.x, P.y - 120, 'SPELL WEAVE', '#ffe0ff', 17); weave = 3; } lastK = k; lastT = G.t; cds[k] = cdOf(k); lock = .16; if (typeof P !== 'undefined') P.aimT = .15; return true; }
+  function tryCast(k) { if ((cds[k] || 0) > 0 || lock > 0) return false; if (!cast(k)) return false; window.__castT = .42; if (lastK && lastK !== k && G.t - lastT < 2.5) { if (!(weave > 0)) textFx(P.x, P.y - 120, 'SPELL WEAVE', '#ffe0ff', 17); weave = 3; } lastK = k; lastT = G.t; cds[k] = cdOf(k); lock = .16; if (typeof P !== 'undefined') P.aimT = .15; return true; }
 
   const _u = update;
   update = function (dt) {
@@ -317,8 +317,9 @@
   };
   const _dz2 = drawZombie;
   drawZombie = function (z) {
-    const k = z.skin, im = k && ZI[k];
-    if (!k || !im || !im.complete || !im.naturalWidth) return _dz2(z);
+    const k = z.skin, im0 = k && ZI[k];
+    if (!k || !im0 || !im0.complete || !im0.naturalWidth) return _dz2(z);
+    const im = (window.__zf && window.__zf(z, k)) || im0;
     z.view = 's';
     const v = ZV[k], h = v.h, w = h * im.naturalWidth / im.naturalHeight, bob = Math.abs(Math.sin(z.ph * 2)) * 4, sway = Math.sin(z.ph * 2) * .05;
     ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(z.x, z.y - 2, w * .38, h * .07, 0, 0, 6.283); ctx.fill();
@@ -455,7 +456,7 @@
   function startStop(i) {
     const s = i === -1 ? DEFEND : STOPS[i]; closeOv();
     ST = {on: true, i, s, prog: 0, t: 0, lx: null, ly: 0, boss: null, hordeT: 0, done: false};
-    startRun(); G.wave = s.wave; G.waveT = 0; G.waveDur = 1e9; G.nextBoss = 1e9; notes.length = 0;
+    startRun(); if (window.__ground) window.__ground.apply(i); G.wave = s.wave; G.waveT = 0; G.waveDur = 1e9; G.nextBoss = 1e9; notes.length = 0;
     if (s.ty === 'boss') { G.nextBoss = 0; for (let k = 0; k < 60 && !ST.boss; k++) { spawnZ(); ST.boss = Zs.find(z => z.type === 'boss' && !z.dead) || null; } G.nextBoss = 1e9; if (ST.boss) { ST.boss.hp *= s.hp; ST.boss.max *= s.hp; } }
     const R = rt(); for (let k = 0; k < (i < 0 ? 0 : 2); k++) { const id = i * 2 + k; if (R.notes[id]) continue; const a = Math.random() * 6.283, d = 380 + Math.random() * 260; notes.push({id, x: Math.max(80, Math.min(WW - 80, P.x + Math.cos(a) * d)), y: Math.max(80, Math.min(WW - 80, P.y + Math.sin(a) * d)), t: 0}); }
     const st0 = G.state === 'level' ? 'level' : 'play'; G.state = 'pause'; card(s.nm, s.intro, [btn('START', () => { closeOv(); G.state = st0; }), btn('LEAVE', () => { ST.on = false; bar.style.display = 'none'; exitB.style.display = 'none'; toMenu(); setTimeout(openRoute, 50); }, true)], 'STOP ' + (i + 1) + ' OF 6 - ' + s.tag, ['bg' + (i + 1), s.ty === 'boss' ? 'halloran' : 'dispatch']);
@@ -499,7 +500,7 @@
   // vampires: lunge at the player and drain health on contact
   const _uV = update;
   update = function (dt) {
-    _uV(dt);
+    _uV(dt); window.__castT = Math.max(0, (window.__castT || 0) - dt);
     if (G.state !== 'play') return;
     for (const z of Zs) {
       if (z.dead || (z.skin !== 'vampire' && z.skin !== 'vlord' && z.skin !== 'werewolf')) continue;
@@ -519,11 +520,58 @@
     for (const q of notes) { const b = Math.sin(q.t * 4) * 3; ctx.save(); ctx.translate(q.x, q.y - 12 + b); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 34); g.addColorStop(0, 'rgba(255,230,120,.8)'); g.addColorStop(1, 'rgba(255,200,60,0)'); ctx.fillStyle = g; ctx.fillRect(-36, -36, 72, 72); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#f4ecd0'; ctx.strokeStyle = '#6b4a1a'; ctx.lineWidth = 2; ctx.fillRect(-9, -12, 18, 24); ctx.strokeRect(-9, -12, 18, 24); ctx.fillStyle = '#6b4a1a'; for (let k = 0; k < 3; k++) ctx.fillRect(-6, -7 + k * 6, 12, 2); ctx.restore(); }
     const b = ST.boss; if (b && !b.dead && ST.s.ty === 'boss') { const a = Math.atan2(b.y - P.y, b.x - P.x), d = Math.hypot(b.x - P.x, b.y - P.y); if (d > 260) { ctx.save(); ctx.translate(P.x + Math.cos(a) * 110, P.y - 30 + Math.sin(a) * 110); ctx.rotate(a); ctx.fillStyle = 'rgba(255,70,70,.95)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); } }
   };
-  const _go2 = gameOver; gameOver = function () { if (ST.on) { ST.on = false; bar.style.display = 'none'; } return _go2.apply(this, arguments); };
-  const _tm = toMenu; toMenu = function () { ST.on = false; bar.style.display = 'none'; closeOv(); return _tm.apply(this, arguments); };
+  const _go2 = gameOver; gameOver = function () { if (window.__ground) window.__ground.restore(); if (ST.on) { ST.on = false; bar.style.display = 'none'; } return _go2.apply(this, arguments); };
+  const _tm = toMenu; toMenu = function () { if (window.__ground) window.__ground.restore(); ST.on = false; bar.style.display = 'none'; closeOv(); return _tm.apply(this, arguments); };
   // menu button
   (function () { const sb = document.getElementById('shopBtn'); if (!sb || document.getElementById('storyBtn')) return; const row = sb.parentElement, r2 = document.createElement('div'); r2.className = row.className; const b = document.createElement('button'); b.className = sb.className; b.id = 'storyBtn'; b.textContent = 'STORY'; b.onclick = () => { try { unlockAudio(); } catch (e) {} openRoute(); }; r2.appendChild(b); row.parentElement.insertBefore(r2, row); })();
   window.__story = {unlockAll() { const R = rt(); R.unlocked = 7; persist(); toast('Story: all stops unlocked'); }, start: startStop, route: openRoute, get st() { return ST; }};
 
   window.__mm = {cast: tryCast, cds: () => cds, cur: () => cur, set: k => { cur = k; }};
+})();
+
+// ===== ANIMATION + LOOK PACK (v0.9.42): monster walk/attack frames, hero cast/dash poses, per-stop ground, rarity card frames
+(() => {
+  const BASE = (/github\.io|localhost|127\.0\.0\.1/.test(location.host) ? '' : 'https://mikemurphy42.github.io/left-for-food/') + 'art/gem/';
+  const ld = n => { const im = new Image(); im.src = BASE + n + '_v1.webp'; return im; };
+  const ok = im => im && im.complete && im.naturalWidth;
+  // monsters
+  const MA = {};
+  for (const k of ['vampire', 'vlord', 'werewolf', 'wraith', 'ghoul']) MA[k] = {w: [1, 2, 3, 4].map(n => ld('LFF_Anim_' + k + '_w' + n)), a: [1, 2].map(n => ld('LFF_Anim_' + k + '_a' + n))};
+  window.__zf = (z, k) => {
+    const A = MA[k]; if (!A || !ok(A.w[0]) || !ok(A.a[0]) || !ok(A.a[1])) return null;
+    const q = z.vq, still = z.frz > 0 || z.stun > 0; if (still) return A.w[0];
+    const dx = P.x - z.x, dy = P.y - z.y, d = Math.hypot(dx, dy);
+    if (q && q.dash > 0) return A.a[1];
+    if ((q && q.cd < .35 && q.cd > 0 && d < 420 && d > 130) || d < 62) return A.a[0];
+    const f = Math.floor(G.t * 7 + z.ph * 2.2) % 4; const im = A.w[(f + 4) % 4]; return ok(im) ? im : A.w[0];
+  };
+  // hero poses (drawn over the body)
+  const HC = [1, 2, 3, 4, 5, 6].map(n => ld('LFF_Hero_cast' + n)), HD = [1, 2, 3, 4].map(n => ld('LFF_Hero_dash' + n));
+  const _dp = drawPlayer;
+  drawPlayer = function () {
+    _dp.apply(this, arguments);
+    if (G.state === 'dying' || G.state === 'over') return;
+    let im = null, fl = (P.fa != null ? Math.cos(P.fa) < 0 : P.flip < 0) ? -1 : 1;
+    if (P.dashT > 0) { const u = Math.min(.999, 1 - P.dashT / .2); im = HD[Math.floor(u * 4)]; fl = (P.dashX || 0) < -.1 ? -1 : (P.dashX || 0) > .1 ? 1 : fl; }
+    else if ((window.__castT || 0) > 0) { const u = Math.min(.999, 1 - window.__castT / .42); im = HC[Math.floor(u * 6)]; }
+    if (!ok(im)) return;
+    const h = 270, w = h * im.naturalWidth / im.naturalHeight;
+    ctx.save(); ctx.translate(P.x, P.y + 4); ctx.scale(fl, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
+  };
+  // per-stop ground (recolours the street tiles while a story stop is on)
+  const GND = {}; const gimg = n => GND[n] || (GND[n] = ld('LFF_Ground' + n));
+  for (let n = 1; n <= 8; n++) gimg(n);
+  const ORIG = {}; let on = false;
+  window.__ground = {
+    apply(i) {
+      const gi = [6, 4, 1, 5, 2, 3][i]; const g = gi && gimg(gi); if (!g) return; if (on) this.restore();
+      const go = () => { if (!ok(g)) return false; for (let n = 0; n < 16; n++) { const key = 'street_' + String(n).padStart(2, '0'), o = ORIG[key] || IMG[key]; if (!o) continue; ORIG[key] = o; const c = document.createElement('canvas'); c.width = o.naturalWidth || o.width; c.height = o.naturalHeight || o.height; const x = c.getContext('2d'); x.drawImage(o, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .55; x.drawImage(g, 0, 0, c.width, c.height); IMG[key] = c; } on = true; return true; };
+      this.want = true; if (!go()) g.addEventListener('load', () => { if (window.__ground.want) go(); }, {once: true});
+    },
+    restore() { this.want = false; for (const k in ORIG) IMG[k] = ORIG[k]; on = false; }
+  };
+  // rarity card frames
+  const st = document.createElement('style'), F = n => 'url(' + BASE + 'LFF_Frame' + n + '_v1.webp)';
+  st.textContent = '.card{background-image:' + F(1) + '!important}.card.unc{background-image:' + F(2) + '!important}.card.rare{background-image:' + F(3) + '!important}.card.epic{background-image:' + F(4) + '!important}.card.gold{background-image:' + F(5) + '!important}';
+  document.head.appendChild(st);
 })();

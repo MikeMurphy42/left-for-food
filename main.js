@@ -630,7 +630,7 @@ function cardPool() {
 }
 function buildCards(pick) {
   cardsNow = pick; const box = $('cards'); box.innerHTML = '';
-  pick.forEach((c, i) => { const b = document.createElement('button'); b.className = 'card' + (c.t === 'weapon' || c.lv >= 4 ? ' rare' : '') + (c.lv === 5 || c.t === 'evolve' || c.t === 'path' || c.t === 'fuse' ? ' epic' : ''); b.style.setProperty('--c', c.c); b.innerHTML = '<div class="tag">' + c.tag + '</div><img src="art/' + c.ic + '.webp"><b>' + c.nm + '</b><small>' + c.ds + '</small>' + (c.t === 'ability' ? '<div class="pips">' + [1, 2, 3, 4, 5].map(n => '<i class="' + (n <= c.lv ? 'on' : '') + '"></i>').join('') + '</div>' : ''); b.onclick = () => pickCard(i); box.appendChild(b); });
+  pick.forEach((c, i) => { const b = document.createElement('button'); b.className = 'card' + (c.t === 'weapon' || c.lv >= 4 ? ' rare' : '') + (c.lv === 5 || c.t === 'evolve' || c.t === 'path' ? ' epic' : '') + (c.t === 'fuse' ? ' gold' : '') + (!(c.t === 'weapon' || c.lv >= 4) && c.lv >= 2 && c.lv <= 3 ? ' unc' : ''); b.style.setProperty('--c', c.c); b.innerHTML = '<div class="tag">' + c.tag + '</div><img src="art/' + c.ic + '.webp"><b>' + c.nm + '</b><small>' + c.ds + '</small>' + (c.t === 'ability' ? '<div class="pips">' + [1, 2, 3, 4, 5].map(n => '<i class="' + (n <= c.lv ? 'on' : '') + '"></i>').join('') + '</div>' : ''); b.onclick = () => pickCard(i); box.appendChild(b); });
   G.sel = 0; selCard(0);
 }
 

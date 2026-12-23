@@ -102,3 +102,9 @@
 
 ## v0.9.41
 - Story stop intro card now has a LEAVE button (back to the route), so you can always get out of it.
+
+## v0.9.42
+- New Gemini art wired in: vampire, vampire lord, werewolf, wraith and ghoul now walk (4 frames) and attack (wind-up and lunge frames).
+- Hero has real cast poses (when Main Magic fires) and dash poses.
+- Each story stop has its own ground texture (steel yard gravel, depot concrete, hospital tile, overpass asphalt, mall tile, lab metal).
+- Level-up cards get rarity frames: gray, green, blue, purple, gold.
