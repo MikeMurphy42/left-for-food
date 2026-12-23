@@ -458,7 +458,7 @@
     startRun(); G.wave = s.wave; G.waveT = 0; G.waveDur = 1e9; G.nextBoss = 1e9; notes.length = 0;
     if (s.ty === 'boss') { G.nextBoss = 0; for (let k = 0; k < 60 && !ST.boss; k++) { spawnZ(); ST.boss = Zs.find(z => z.type === 'boss' && !z.dead) || null; } G.nextBoss = 1e9; if (ST.boss) { ST.boss.hp *= s.hp; ST.boss.max *= s.hp; } }
     const R = rt(); for (let k = 0; k < (i < 0 ? 0 : 2); k++) { const id = i * 2 + k; if (R.notes[id]) continue; const a = Math.random() * 6.283, d = 380 + Math.random() * 260; notes.push({id, x: Math.max(80, Math.min(WW - 80, P.x + Math.cos(a) * d)), y: Math.max(80, Math.min(WW - 80, P.y + Math.sin(a) * d)), t: 0}); }
-    const st0 = G.state === 'level' ? 'level' : 'play'; G.state = 'pause'; card(s.nm, s.intro, [btn('START', () => { closeOv(); G.state = st0; })], 'STOP ' + (i + 1) + ' OF 6 - ' + s.tag, ['bg' + (i + 1), s.ty === 'boss' ? 'halloran' : 'dispatch']);
+    const st0 = G.state === 'level' ? 'level' : 'play'; G.state = 'pause'; card(s.nm, s.intro, [btn('START', () => { closeOv(); G.state = st0; }), btn('LEAVE', () => { ST.on = false; bar.style.display = 'none'; exitB.style.display = 'none'; toMenu(); setTimeout(openRoute, 50); }, true)], 'STOP ' + (i + 1) + ' OF 6 - ' + s.tag, ['bg' + (i + 1), s.ty === 'boss' ? 'halloran' : 'dispatch']);
   }
   function finish() {
     if (ST.done) return; ST.done = true; ST.on = false; bar.style.display = 'none';

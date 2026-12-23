@@ -99,3 +99,6 @@
 
 ## v0.9.40
 - Diary notes screen shows the new note picture.
+
+## v0.9.41
+- Story stop intro card now has a LEAVE button (back to the route), so you can always get out of it.
