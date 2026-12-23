@@ -80,3 +80,6 @@
 
 ## v0.9.34
 - VAMPIRES: lunge at you and drain health (Vampire from wave 3, Vampire Lord from wave 8). Placeholder look until Gemini art arrives (drop LFF_Zombie_vampire_v2.webp / vlord into art/gem).
+
+## v0.9.35
+- Real Gemini art: story scenes, portraits, route map, endings; vampire, vampire lord, ghoul, werewolf, wraith, bats; dead vampire/werewolf sprites. Props, FX and particle sheets saved for later wiring.

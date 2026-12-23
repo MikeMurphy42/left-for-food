@@ -279,11 +279,16 @@
     spitter: {h: 100, hp: 1.1, spd: .9,  r: 16, dmg: 1,  w: 5, nm: 'Spitter'},
     fireman: {h: 112, hp: 2.2, spd: .85, r: 20, dmg: 1.2, w: 5, nm: 'Fireman'},
     brute:   {h: 134, hp: 4.5, spd: .55, r: 28, dmg: 1.8, w: 7, nm: 'Brute'},
-    vampire: {h: 104, hp: 1.6, spd: 1.1, r: 16, dmg: 1.1, w: 3, nm: 'Vampire', alt: 'runner'},
-    vlord:   {h: 128, hp: 4.2, spd: .9,  r: 22, dmg: 1.5, w: 8, nm: 'Vampire Lord', alt: 'brute'},
+    vampire: {h: 104, hp: 1.6, spd: 1.1, r: 16, dmg: 1.1, w: 3, nm: 'Vampire'},
+    vlord:   {h: 130, hp: 4.2, spd: .9,  r: 22, dmg: 1.5, w: 8, nm: 'Vampire Lord'},
+    ghoul:   {h: 92,  hp: .9,  spd: 1.7, r: 14, dmg: .8, w: 4, nm: 'Ghoul'},
+    werewolf:{h: 128, hp: 3.4, spd: 1.2, r: 24, dmg: 1.4, w: 6, nm: 'Werewolf'},
+    wraith:  {h: 108, hp: 1.3, spd: 1.15, r: 16, dmg: 1, w: 6, nm: 'Wraith'},
+    bats:    {h: 58,  hp: .45, spd: 2.5, r: 12, dmg: .7, w: 5, nm: 'Bats'},
     boss:    {h: 235, hp: 1,   spd: 1,   r: 40, dmg: 1,  w: 0, nm: 'Boss'}
   };
   const ZI = {}; for (const k in ZV) { const im = new Image(); const v = ZV[k]; if (v.alt) im.onerror = () => { v.fb = 1; ZI[k] = ZI[v.alt]; }; im.src = ZBASE + k + '_v2.webp'; ZI[k] = im; }
+  const ZD = {}; for (const k of ['vampire', 'werewolf']) { const im = new Image(); im.src = ZBASE.replace('LFF_Zombie_', 'LFF_Dead_') + k + '_v1.webp'; ZD[k] = im; }
   const goo = [], fallen = [];
   const applySkin = (z, k) => { const v = ZV[k]; z.skin = k; z.hp *= v.hp; z.max *= v.hp; z.spd *= v.spd; z.r = v.r; z.dmg *= v.dmg; z.sk = {heal: R(0, 2), spit: R(1, 3)}; };
   const _sp = spawnZ;
@@ -305,6 +310,7 @@
     ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(z.x, z.y - 2, w * .38, h * .07, 0, 0, 6.283); ctx.fill();
     const still = z.frz > 0 || z.stun > 0, sq = z.sq > 0 ? Math.sin(Math.min(1, z.sq / .16) * Math.PI) * .12 : 0;
     ctx.save(); ctx.translate(z.x, z.y - (still ? 0 : bob)); ctx.rotate(still ? 0 : sway); ctx.scale(1 + sq, 1 - sq);
+    if (k === 'wraith') ctx.globalAlpha = .55 + .3 * Math.sin(G.t * 5 + z.ph);
     if (v.fb) ctx.filter = 'hue-rotate(-50deg) saturate(1.5) brightness(.85)';
     ctx.drawImage(im, -w / 2, -h, w, h); ctx.filter = 'none';
     if (v.fb) { ctx.fillStyle = '#ff2a2a'; ctx.shadowColor = '#f00'; ctx.shadowBlur = 8; ctx.fillRect(-w * .1, -h * .8, 4, 4); ctx.fillRect(w * .05, -h * .8, 4, 4); ctx.shadowBlur = 0; }
@@ -344,7 +350,7 @@
   const _nr3 = newRun; newRun = function () { _nr3.apply(this, arguments); goo.length = 0; fallen.length = 0; };
   const _da3 = drawAbilFx;
   drawAbilFx = function () {
-    for (const f of fallen) { const im = ZI[f.k]; if (!im || !im.complete || !im.naturalWidth) continue; const a = f.t > 7 ? Math.max(0, 1 - (f.t - 7) / 2.5) : 1; if (a <= 0) continue; const h = ZV[f.k].h, w = h * im.naturalWidth / im.naturalHeight, u = Math.min(1, f.t / .25); ctx.save(); ctx.globalAlpha = a * .92; ctx.translate(f.x, f.y - 6); ctx.rotate(f.d * 1.5708 * u); ctx.drawImage(im, -w / 2, -h * .9, w, h); ctx.restore(); }
+    for (const f of fallen) { const dd = ZD[f.k]; if (dd && dd.complete && dd.naturalWidth) { const a2 = f.t > 7 ? Math.max(0, 1 - (f.t - 7) / 2.5) : 1; if (a2 > 0) { const w2 = ZV[f.k].h * 1.5, h2 = w2 * dd.naturalHeight / dd.naturalWidth; ctx.save(); ctx.globalAlpha = a2 * .95; ctx.drawImage(dd, f.x - w2 / 2, f.y - h2 + 6, w2, h2); ctx.restore(); } continue; } const im = ZI[f.k]; if (!im || !im.complete || !im.naturalWidth) continue; const a = f.t > 7 ? Math.max(0, 1 - (f.t - 7) / 2.5) : 1; if (a <= 0) continue; const h = ZV[f.k].h, w = h * im.naturalWidth / im.naturalHeight, u = Math.min(1, f.t / .25); ctx.save(); ctx.globalAlpha = a * .92; ctx.translate(f.x, f.y - 6); ctx.rotate(f.d * 1.5708 * u); ctx.drawImage(im, -w / 2, -h * .9, w, h); ctx.restore(); }
     _da3();
     if (goo.length) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const g of goo) { const gr = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, 22); gr.addColorStop(0, '#eaffb0'); gr.addColorStop(.4, 'rgba(130,255,70,.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(g.x - 24, g.y - 24, 48, 48); } ctx.restore(); }
   };
@@ -401,7 +407,7 @@
   function card(title, lines, btns, sub, pic) {
     const o = mkOv(); if (sub) o.appendChild($e('div', 'font-size:12px;letter-spacing:.25em;color:#9fe8ff;margin-bottom:6px', sub));
     o.appendChild($e('div', 'font-size:26px;font-weight:900;letter-spacing:.06em;color:#ffe27a;margin-bottom:12px;text-shadow:0 3px 0 #6b3a00', title));
-    if (pic) o.appendChild(artImg(pic, 'max-width:min(70vw,300px);max-height:30vh;border-radius:12px;margin-bottom:8px'));
+    if (pic) { const pr = $e('div', 'display:flex;gap:10px;align-items:flex-end;justify-content:center;margin-bottom:8px'); for (const p of [].concat(pic)) pr.appendChild(artImg(p, (/^bg|^end/.test(p) ? 'max-width:min(62vw,300px);max-height:30vh' : 'max-width:min(28vw,120px);max-height:30vh') + ';border-radius:12px')); o.appendChild(pr); }
     for (const l of lines) o.appendChild($e('div', 'max-width:520px;font-size:17px;line-height:1.4;margin:5px 0;opacity:.95', l));
     const r = $e('div', 'margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center'); for (const b of btns) r.appendChild(b); o.appendChild(r);
   }
@@ -434,7 +440,7 @@
     startRun(); G.wave = s.wave; G.waveT = 0; G.waveDur = 1e9; G.nextBoss = 1e9; notes.length = 0;
     if (s.ty === 'boss') { G.nextBoss = 0; for (let k = 0; k < 60 && !ST.boss; k++) { spawnZ(); ST.boss = Zs.find(z => z.type === 'boss' && !z.dead) || null; } G.nextBoss = 1e9; if (ST.boss) { ST.boss.hp *= s.hp; ST.boss.max *= s.hp; } }
     const R = rt(); for (let k = 0; k < (i < 0 ? 0 : 2); k++) { const id = i * 2 + k; if (R.notes[id]) continue; const a = Math.random() * 6.283, d = 380 + Math.random() * 260; notes.push({id, x: Math.max(80, Math.min(WW - 80, P.x + Math.cos(a) * d)), y: Math.max(80, Math.min(WW - 80, P.y + Math.sin(a) * d)), t: 0}); }
-    G.state = 'pause'; card(s.nm, s.intro, [btn('START', () => { closeOv(); G.state = 'play'; })], 'STOP ' + (i + 1) + ' OF 6 - ' + s.tag, s.ty === 'boss' ? 'halloran' : 'dispatch');
+    G.state = 'pause'; card(s.nm, s.intro, [btn('START', () => { closeOv(); G.state = 'play'; })], 'STOP ' + (i + 1) + ' OF 6 - ' + s.tag, ['bg' + (i + 1), s.ty === 'boss' ? 'halloran' : 'dispatch']);
   }
   function finish() {
     if (ST.done) return; ST.done = true; ST.on = false; bar.style.display = 'none';
@@ -477,12 +483,12 @@
     _uV(dt);
     if (G.state !== 'play') return;
     for (const z of Zs) {
-      if (z.dead || (z.skin !== 'vampire' && z.skin !== 'vlord')) continue;
+      if (z.dead || (z.skin !== 'vampire' && z.skin !== 'vlord' && z.skin !== 'werewolf')) continue;
       const q = z.vq || (z.vq = {cd: R(1, 3), dash: 0, hit: 0});
       if (z.frz > 0 || z.stun > 0) { q.dash = 0; continue; }
       const dx = P.x - z.x, dy = P.y - z.y, d = Math.hypot(dx, dy) || 1;
       q.cd -= dt; q.hit -= dt;
-      if (q.dash > 0) { q.dash -= dt; const sp = (z.skin === 'vlord' ? 520 : 460); z.x += dx / d * sp * dt; z.y += dy / d * sp * dt; if (Math.random() < .5) sparks(z.x, z.y - 40, 1, 'rgba(200,20,40,1)', 60);
+      if (q.dash > 0) { q.dash -= dt; const sp = (z.skin === 'vlord' ? 520 : z.skin === 'werewolf' ? 560 : 460); z.x += dx / d * sp * dt; z.y += dy / d * sp * dt; if (Math.random() < .5) sparks(z.x, z.y - 40, 1, 'rgba(200,20,40,1)', 60);
         if (d < 36 && q.hit <= 0) { q.hit = .8; q.dash = 0; hurtPlayer(z.dmg * 1.4); z.hp = Math.min(z.max, z.hp + z.max * .15); textFx(z.x, z.y - 90, 'DRAIN', '#ff4a6a', 16); } }
       else if (q.cd <= 0 && d > 130 && d < 420) { q.cd = R(2.6, 4.2); q.dash = .38; fx({k: 'ring', x: z.x, y: z.y - 30, r0: 8, r1: 50, d: .3, col: 'rgba(255,40,70,.9)'}); }
     }
