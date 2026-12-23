@@ -18,10 +18,10 @@
   }
   // ---- state
   const K = {orb: 0, cd: .4, n: 0, list: [], sl: [], atkN: 0, sweepDir: 1};
-  const reset = () => { K.orb = 0; K.cd = .5; K.list = []; K.sl = []; K.atkN = 0; G.kn = 3; G.kdmg = 1; G.kspd = 1; };
+  const reset = () => { K.orb = 0; K.cd = .5; K.list = []; K.sl = []; K.atkN = 0; G.kn = 1; G.kdmg = 1; G.kspd = 1; };
   const _newRun = newRun; newRun = function () { _newRun(); reset(); };
   ARTS.push(
-    {nm: 'Floating Knife', ds: '+1 knife orbiting you (max 6)', ic: 'i_boomerang_blade', c: '#cfd8ff', ap: () => { G.kn = Math.min(6, (G.kn || 3) + 1); }},
+    {nm: 'Floating Knife', ds: '+1 knife orbiting you (max 6). You start with one.', ic: 'i_boomerang_blade', c: '#cfd8ff', ap: () => { G.kn = Math.min(6, (G.kn || 1) + 1); }},
     {nm: 'Whetstone', ds: 'Knives hit 25% harder', ic: 'i_perk_damage', c: '#ff8a8a', ap: () => { G.kdmg = (G.kdmg || 1) * 1.25; }},
     {nm: 'Quick Hands', ds: 'Knives attack 20% faster', ic: 'i_lightning', c: '#ffe96b', ap: () => { G.kspd = (G.kspd || 1) * 1.2; }});
   const cen = () => ({x: P.x, y: P.y - 58});
@@ -33,8 +33,8 @@
     sfx(type === 'sweep' ? 'sweep' : 'slash', type === 'sweep' ? .9 : .7);
   }
   function tick(dt) {
-    const n = Math.max(1, G.kn || 3); while (K.list.length < n) K.list.push({st: 0, t: 0, ext: 0, a: 0}); K.list.length = n;
-    K.orb += dt * 1.5; const c = cen();
+    const n = Math.max(1, G.kn || 1); while (K.list.length < n) K.list.push({st: 0, t: 0, ext: 0, a: 0}); K.list.length = n;
+    K.orb += dt * 4.5; const c = cen();
     K.list.forEach((k, i) => { k.base = K.orb + i * 6.2832 / n; });
     K.cd -= dt * (G.kspd || 1);
     if (K.cd <= 0 && !G.waveEnding) {
