@@ -83,3 +83,6 @@
 
 ## v0.9.35
 - Real Gemini art: story scenes, portraits, route map, endings; vampire, vampire lord, ghoul, werewolf, wraith, bats; dead vampire/werewolf sprites. Props, FX and particle sheets saved for later wiring.
+
+## v0.9.36
+- Fix: story stop no longer freezes on the first-spell pick. Added EXIT STOP button during story stops.

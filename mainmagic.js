@@ -430,6 +430,9 @@
   function ending(k) { const R = rt(); R.ending = k; persist(); card(ENDS[k][0], [ENDS[k][1], 'THE END. Thanks for playing LEFT FOR FOOD.'], [btn('ROUTE', openRoute), btn('MENU', () => { closeOv(); if (typeof toMenu === 'function') toMenu(); }, true)], 'ENDING', 'end_' + k); }
   const bar = $e('div', 'position:fixed;left:50%;top:calc(46px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:12;pointer-events:none;display:none;color:#fff;font:900 12px system-ui,sans-serif;letter-spacing:.14em;text-align:center;text-shadow:0 2px 4px #000', '<div id="sbT"></div><div style="width:min(60vw,260px);height:9px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.4);border-radius:6px;margin:3px auto 0;overflow:hidden"><div id="sbF" style="height:100%;width:0;background:linear-gradient(90deg,#7dff9b,#ffe27a)"></div></div>');
   document.body.appendChild(bar);
+  const exitB = $e('button', 'position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:60;display:none;padding:8px 14px;border:1px solid rgba(255,255,255,.4);border-radius:10px;background:rgba(20,24,38,.85);color:#fff;font:800 12px system-ui,sans-serif;letter-spacing:.12em', 'EXIT STOP'); document.body.appendChild(exitB);
+  exitB.onclick = () => { if (!confirm('Leave this stop and go back to the route?')) return; ST.on = false; bar.style.display = 'none'; exitB.style.display = 'none'; toMenu(); setTimeout(openRoute, 50); };
+  setInterval(() => { exitB.style.display = ST.on && !ovCur ? 'block' : 'none'; }, 250);
   const noteBox = $e('div', 'position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:12;pointer-events:none;max-width:min(88vw,480px);padding:10px 14px;border-radius:12px;background:rgba(10,14,24,.9);border:1px solid #ffe27a;color:#fff;font:600 14px system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .4s'); document.body.appendChild(noteBox);
   let noteT = 0; const showNote = t => { noteBox.textContent = 'DIARY NOTE: ' + t; noteBox.style.opacity = 1; noteT = 6; };
   const notes = [];
@@ -440,7 +443,7 @@
     startRun(); G.wave = s.wave; G.waveT = 0; G.waveDur = 1e9; G.nextBoss = 1e9; notes.length = 0;
     if (s.ty === 'boss') { G.nextBoss = 0; for (let k = 0; k < 60 && !ST.boss; k++) { spawnZ(); ST.boss = Zs.find(z => z.type === 'boss' && !z.dead) || null; } G.nextBoss = 1e9; if (ST.boss) { ST.boss.hp *= s.hp; ST.boss.max *= s.hp; } }
     const R = rt(); for (let k = 0; k < (i < 0 ? 0 : 2); k++) { const id = i * 2 + k; if (R.notes[id]) continue; const a = Math.random() * 6.283, d = 380 + Math.random() * 260; notes.push({id, x: Math.max(80, Math.min(WW - 80, P.x + Math.cos(a) * d)), y: Math.max(80, Math.min(WW - 80, P.y + Math.sin(a) * d)), t: 0}); }
-    G.state = 'pause'; card(s.nm, s.intro, [btn('START', () => { closeOv(); G.state = 'play'; })], 'STOP ' + (i + 1) + ' OF 6 - ' + s.tag, ['bg' + (i + 1), s.ty === 'boss' ? 'halloran' : 'dispatch']);
+    const st0 = G.state === 'level' ? 'level' : 'play'; G.state = 'pause'; card(s.nm, s.intro, [btn('START', () => { closeOv(); G.state = st0; })], 'STOP ' + (i + 1) + ' OF 6 - ' + s.tag, ['bg' + (i + 1), s.ty === 'boss' ? 'halloran' : 'dispatch']);
   }
   function finish() {
     if (ST.done) return; ST.done = true; ST.on = false; bar.style.display = 'none';
@@ -454,6 +457,7 @@
   update = function (dt) {
     if (ST.on && G.state === 'play') { G.waveT = 0; G.waveEnding = false; G.nextBoss = ST.boss ? 1e9 : 1e9; }
     _u7(dt);
+    exitB.style.display = ST.on && G.state !== 'over' ? 'block' : 'none';
     if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteBox.style.opacity = 0; }
     if (!ST.on || G.state !== 'play') return;
     const s = ST.s; ST.t += dt;
