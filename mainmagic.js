@@ -279,9 +279,11 @@
     spitter: {h: 100, hp: 1.1, spd: .9,  r: 16, dmg: 1,  w: 5, nm: 'Spitter'},
     fireman: {h: 112, hp: 2.2, spd: .85, r: 20, dmg: 1.2, w: 5, nm: 'Fireman'},
     brute:   {h: 134, hp: 4.5, spd: .55, r: 28, dmg: 1.8, w: 7, nm: 'Brute'},
+    vampire: {h: 104, hp: 1.6, spd: 1.1, r: 16, dmg: 1.1, w: 3, nm: 'Vampire', alt: 'runner'},
+    vlord:   {h: 128, hp: 4.2, spd: .9,  r: 22, dmg: 1.5, w: 8, nm: 'Vampire Lord', alt: 'brute'},
     boss:    {h: 235, hp: 1,   spd: 1,   r: 40, dmg: 1,  w: 0, nm: 'Boss'}
   };
-  const ZI = {}; for (const k in ZV) { const im = new Image(); im.src = ZBASE + k + '_v2.webp'; ZI[k] = im; }
+  const ZI = {}; for (const k in ZV) { const im = new Image(); const v = ZV[k]; if (v.alt) im.onerror = () => { v.fb = 1; ZI[k] = ZI[v.alt]; }; im.src = ZBASE + k + '_v2.webp'; ZI[k] = im; }
   const goo = [], fallen = [];
   const applySkin = (z, k) => { const v = ZV[k]; z.skin = k; z.hp *= v.hp; z.max *= v.hp; z.spd *= v.spd; z.r = v.r; z.dmg *= v.dmg; z.sk = {heal: R(0, 2), spit: R(1, 3)}; };
   const _sp = spawnZ;
@@ -291,7 +293,7 @@
     if (z.type === 'boss') { z.skin = 'boss'; return; }
     const w = G.wave || 1; if (w < 2 || z.type === 'brute') return;
     if (Math.random() > Math.min(.45, .08 + .04 * w)) return;
-    const pool = Object.keys(ZV).filter(k => k !== 'boss' && ZV[k].w <= w + 0 && ZV[k].w >= 2); if (!pool.length) return;
+    const pool = Object.keys(ZV).filter(k => k !== 'boss' && ZV[k].w <= w + 0 && ZV[k].w >= 2); if (!pool.length) return; if (pool.includes('vampire')) pool.push('vampire', 'vampire'); if (pool.includes('vlord')) pool.push('vlord');
     applySkin(z, pool[Math.random() * pool.length | 0]);
   };
   const _dz2 = drawZombie;
@@ -303,7 +305,9 @@
     ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(z.x, z.y - 2, w * .38, h * .07, 0, 0, 6.283); ctx.fill();
     const still = z.frz > 0 || z.stun > 0, sq = z.sq > 0 ? Math.sin(Math.min(1, z.sq / .16) * Math.PI) * .12 : 0;
     ctx.save(); ctx.translate(z.x, z.y - (still ? 0 : bob)); ctx.rotate(still ? 0 : sway); ctx.scale(1 + sq, 1 - sq);
-    ctx.drawImage(im, -w / 2, -h, w, h);
+    if (v.fb) ctx.filter = 'hue-rotate(-50deg) saturate(1.5) brightness(.85)';
+    ctx.drawImage(im, -w / 2, -h, w, h); ctx.filter = 'none';
+    if (v.fb) { ctx.fillStyle = '#ff2a2a'; ctx.shadowColor = '#f00'; ctx.shadowBlur = 8; ctx.fillRect(-w * .1, -h * .8, 4, 4); ctx.fillRect(w * .05, -h * .8, 4, 4); ctx.shadowBlur = 0; }
     if (z.flash > 0 || z.ouch > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55; ctx.drawImage(im, -w / 2, -h, w, h); }
     ctx.restore();
     if (z.frz > 0) { ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = '#9fe8ff'; ctx.fillRect(z.x - w / 2, z.y - h, w, h); ctx.restore(); }
@@ -466,6 +470,23 @@
   };
   // fewer ordinary zombies during a boss hunt
   const _spz = spawnZ; spawnZ = function () { if (ST.on && ST.s && ST.s.ty === 'boss' && !ST.force && Math.random() < .55) return; _spz.apply(this, arguments); if (ST.force && Zs.length) { const z = Zs[Zs.length - 1]; if (z && !z.skin && z.type !== 'boss') applySkin(z, ST.force); } };
+
+  // vampires: lunge at the player and drain health on contact
+  const _uV = update;
+  update = function (dt) {
+    _uV(dt);
+    if (G.state !== 'play') return;
+    for (const z of Zs) {
+      if (z.dead || (z.skin !== 'vampire' && z.skin !== 'vlord')) continue;
+      const q = z.vq || (z.vq = {cd: R(1, 3), dash: 0, hit: 0});
+      if (z.frz > 0 || z.stun > 0) { q.dash = 0; continue; }
+      const dx = P.x - z.x, dy = P.y - z.y, d = Math.hypot(dx, dy) || 1;
+      q.cd -= dt; q.hit -= dt;
+      if (q.dash > 0) { q.dash -= dt; const sp = (z.skin === 'vlord' ? 520 : 460); z.x += dx / d * sp * dt; z.y += dy / d * sp * dt; if (Math.random() < .5) sparks(z.x, z.y - 40, 1, 'rgba(200,20,40,1)', 60);
+        if (d < 36 && q.hit <= 0) { q.hit = .8; q.dash = 0; hurtPlayer(z.dmg * 1.4); z.hp = Math.min(z.max, z.hp + z.max * .15); textFx(z.x, z.y - 90, 'DRAIN', '#ff4a6a', 16); } }
+      else if (q.cd <= 0 && d > 130 && d < 420) { q.cd = R(2.6, 4.2); q.dash = .38; fx({k: 'ring', x: z.x, y: z.y - 30, r0: 8, r1: 50, d: .3, col: 'rgba(255,40,70,.9)'}); }
+    }
+  };
   const _da4 = drawAbilFx;
   drawAbilFx = function () {
     _da4();

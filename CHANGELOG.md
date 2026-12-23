@@ -77,3 +77,6 @@
 
 ## v0.9.33
 - Route screen: ENDLESS and KILL 500 (defend until 500 kills) modes; route list scrolls on short phones.
+
+## v0.9.34
+- VAMPIRES: lunge at you and drain health (Vampire from wave 3, Vampire Lord from wave 8). Placeholder look until Gemini art arrives (drop LFF_Zombie_vampire_v2.webp / vlord into art/gem).
