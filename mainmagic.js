@@ -315,6 +315,7 @@
     const pool = Object.keys(ZV).filter(k => k !== 'boss' && ZV[k].w <= w + 0 && ZV[k].w >= 2); if (!pool.length) return; if (pool.includes('vampire')) pool.push('vampire', 'vampire'); if (pool.includes('vlord')) pool.push('vlord');
     applySkin(z, pool[Math.random() * pool.length | 0]);
   };
+  const FBT = new Map(), fbTint = im => { let c = FBT.get(im); if (!c) { c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.filter = 'hue-rotate(-50deg) saturate(1.5) brightness(.85)'; g.drawImage(im, 0, 0); c._fix = 1; FBT.set(im, c); } return c; };   // coloured once, not every frame
   const _dz2 = drawZombie;
   drawZombie = function (z) {
     const k = z.skin, im0 = k && ZI[k];
@@ -322,13 +323,12 @@
     const im = (window.__zf && window.__zf(z, k)) || im0;
     z.view = 's';
     const v = ZV[k], h = v.h, w = h * im.naturalWidth / im.naturalHeight, bob = Math.abs(Math.sin(z.ph * 2)) * 4, sway = Math.sin(z.ph * 2) * .05;
-    ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(z.x, z.y - 2, w * .38, h * .07, 0, 0, 6.283); ctx.fill();
+    ctx.drawImage(shTex, z.x - w * .38, z.y - 2 - h * .07, w * .76, h * .14);
     const still = z.frz > 0 || z.stun > 0, sq = z.sq > 0 ? Math.sin(Math.min(1, z.sq / .16) * Math.PI) * .12 : 0;
     ctx.save(); ctx.translate(z.x, z.y - (still ? 0 : bob)); ctx.rotate(still ? 0 : sway); ctx.scale(1 + sq, 1 - sq);
     if (k === 'wraith') ctx.globalAlpha = .55 + .3 * Math.sin(G.t * 5 + z.ph);
-    if (v.fb) ctx.filter = 'hue-rotate(-50deg) saturate(1.5) brightness(.85)';
-    ctx.drawImage(im, -w / 2, -h, w, h); ctx.filter = 'none';
-    if (v.fb) { ctx.fillStyle = '#ff2a2a'; ctx.shadowColor = '#f00'; ctx.shadowBlur = 8; ctx.fillRect(-w * .1, -h * .8, 4, 4); ctx.fillRect(w * .05, -h * .8, 4, 4); ctx.shadowBlur = 0; }
+    ctx.drawImage(v.fb ? fbTint(im) : im, -w / 2, -h, w, h);
+    if (v.fb) { ctx.fillStyle = '#ff2a2a'; ctx.fillRect(-w * .1, -h * .8, 4, 4); ctx.fillRect(w * .05, -h * .8, 4, 4); }
     if (z.flash > 0 || z.ouch > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55; ctx.drawImage(im, -w / 2, -h, w, h); }
     ctx.restore();
     if (z.frz > 0) { ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = '#9fe8ff'; ctx.fillRect(z.x - w / 2, z.y - h, w, h); ctx.restore(); }
@@ -445,8 +445,8 @@
   function ending(k) { const R = rt(); R.ending = k; persist(); card(ENDS[k][0], [ENDS[k][1], 'THE END. Thanks for playing LEFT FOR FOOD.'], [btn('ROUTE', openRoute), btn('MENU', () => { closeOv(); if (typeof toMenu === 'function') toMenu(); }, true)], 'ENDING', 'end_' + k); }
   const bar = $e('div', 'position:fixed;left:50%;top:calc(var(--st,0px) + 74px);transform:translateX(-50%);z-index:8;pointer-events:none;display:none;color:#fff;font:900 12px system-ui,sans-serif;letter-spacing:.14em;text-align:center;text-shadow:0 2px 4px #000', '<div id="sbT"></div><div style="width:min(60vw,260px);height:9px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.4);border-radius:6px;margin:3px auto 0;overflow:hidden"><div id="sbF" style="height:100%;width:0;background:linear-gradient(90deg,#7dff9b,#ffe27a)"></div></div>');
   document.body.appendChild(bar);
-  const exitB = $e('button', 'position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:60;display:none;padding:8px 14px;border:1px solid rgba(255,255,255,.4);border-radius:10px;background:rgba(20,24,38,.85);color:#fff;font:800 12px system-ui,sans-serif;letter-spacing:.12em', 'EXIT STOP'); document.body.appendChild(exitB);
-  exitB.onclick = () => { if (!confirm('Leave this stop and go back to the route?')) return; ST.on = false; bar.style.display = 'none'; exitB.style.display = 'none'; toMenu(); setTimeout(openRoute, 50); };
+  const exitB = $e('button', 'position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:60;display:none;padding:8px 14px;border:1px solid rgba(255,255,255,.4);border-radius:10px;background:rgba(20,24,38,.85);color:#fff;font:800 12px system-ui,sans-serif;letter-spacing:.12em', 'LEAVE STOP'); document.body.appendChild(exitB);
+  exitB.onclick = () => pauseGame(true);
   const stCss = document.createElement('style'); stCss.textContent = 'body.inStory #waveTag{display:none!important}'; document.head.appendChild(stCss);
   setInterval(() => { exitB.style.display = ST.on && !ovCur ? 'block' : 'none'; document.body.classList.toggle('inStory', !!ST.on); }, 250);
   const noteBox = $e('div', 'position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:12;pointer-events:none;max-width:min(88vw,480px);padding:10px 14px;border-radius:12px;background:rgba(10,14,24,.9);border:1px solid #ffe27a;color:#fff;font:600 14px system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .4s'); document.body.appendChild(noteBox);
@@ -524,12 +524,12 @@
   const _tm = toMenu; toMenu = function () { if (window.__ground) window.__ground.restore(); ST.on = false; bar.style.display = 'none'; closeOv(); return _tm.apply(this, arguments); };
   // menu button
   (function () { const sb = document.getElementById('shopBtn'); if (!sb || document.getElementById('storyBtn')) return; const row = sb.parentElement, r2 = document.createElement('div'); r2.className = row.className; const b = document.createElement('button'); b.className = sb.className; b.id = 'storyBtn'; b.textContent = 'STORY'; b.onclick = () => { try { unlockAudio(); } catch (e) {} openRoute(); }; r2.appendChild(b); row.parentElement.insertBefore(r2, row); })();
-  window.__story = {unlockAll() { const R = rt(); R.unlocked = 7; persist(); toast('Story: all stops unlocked'); }, start: startStop, route: openRoute, get st() { return ST; }};
+  window.__story = {unlockAll() { const R = rt(); R.unlocked = 7; persist(); toast('Story: all stops unlocked'); }, start: startStop, route: openRoute, back() { if (!ovCur) return false; const l = [...ovCur.querySelectorAll('button')].filter(b => /^(BACK|LEAVE|MENU|CLOSE)$/.test(b.textContent.trim())); if (l.length) l[l.length - 1].click(); return true; }, get st() { return ST; }};
 
   window.__mm = {cast: tryCast, cds: () => cds, cur: () => cur, set: k => { cur = k; }};
 })();
 
-// ===== ANIMATION + LOOK PACK (v0.9.42): monster walk/attack frames, hero cast/dash poses, per-stop ground, rarity card frames
+// ===== ANIMATION + LOOK PACK (v0.9.42): monster walk/attack frames, per-stop ground, rarity card frames
 (() => {
   const BASE = (/github\.io|localhost|127\.0\.0\.1/.test(location.host) ? '' : 'https://mikemurphy42.github.io/left-for-food/') + 'art/gem/';
   const ld = n => { const im = new Image(); im.src = BASE + n + '_v1.webp'; return im; };
@@ -545,19 +545,6 @@
     if ((q && q.cd < .35 && q.cd > 0 && d < 420 && d > 130) || d < 62) return A.a[0];
     const f = Math.floor(G.t * 7 + z.ph * 2.2) % 4; const im = A.w[(f + 4) % 4]; return ok(im) ? im : A.w[0];
   };
-  // hero poses (drawn over the body)
-  const HC = [1, 2, 3, 4, 5, 6].map(n => ld('LFF_Hero_cast' + n)), HD = [1, 2, 3, 4].map(n => ld('LFF_Hero_dash' + n));
-  const _dp = drawPlayer;
-  drawPlayer = function () {
-    _dp.apply(this, arguments);
-    if (G.state === 'dying' || G.state === 'over') return;
-    let im = null, fl = (P.fa != null ? Math.cos(P.fa) < 0 : P.flip < 0) ? -1 : 1;
-    if (P.dashT > 0) { const u = Math.min(.999, 1 - P.dashT / .2); im = HD[Math.floor(u * 4)]; fl = (P.dashX || 0) < -.1 ? -1 : (P.dashX || 0) > .1 ? 1 : fl; }
-    else if ((window.__castT || 0) > 0) { const u = Math.min(.999, 1 - window.__castT / .42); im = HC[Math.floor(u * 6)]; }
-    if (!ok(im)) return;
-    const h = 270, w = h * im.naturalWidth / im.naturalHeight;
-    ctx.save(); ctx.translate(P.x, P.y + 4); ctx.scale(fl, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
-  };
   // per-stop ground (recolours the street tiles while a story stop is on)
   const GND = {}; const gimg = n => GND[n] || (GND[n] = ld('LFF_Ground' + n));
   for (let n = 1; n <= 8; n++) gimg(n);
@@ -565,7 +552,7 @@
   window.__ground = {
     apply(i) {
       const gi = [6, 4, 1, 5, 2, 3][i]; const g = gi && gimg(gi); if (!g) return; if (on) this.restore();
-      const go = () => { if (!ok(g)) return false; for (let n = 0; n < 16; n++) { const key = 'street_' + String(n).padStart(2, '0'), o = ORIG[key] || IMG[key]; if (!o) continue; ORIG[key] = o; const c = document.createElement('canvas'); c.width = o.naturalWidth || o.width; c.height = o.naturalHeight || o.height; const x = c.getContext('2d'); x.drawImage(o, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .55; x.drawImage(g, 0, 0, c.width, c.height); IMG[key] = c; } on = true; return true; };
+      const go = () => { if (!ok(g)) return false; for (let n = 0; n < 16; n++) { const key = 'street_' + String(n).padStart(2, '0'), o = ORIG[key] || IMG[key]; if (!o) continue; ORIG[key] = o; const c = document.createElement('canvas'); c.width = o.naturalWidth || o.width; c.height = o.naturalHeight || o.height; const x = c.getContext('2d'); x.drawImage(o, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .55; x.drawImage(g, 0, 0, c.width, c.height); c._fix = 1; IMG[key] = c; } on = true; return true; };
       this.want = true; if (!go()) g.addEventListener('load', () => { if (window.__ground.want) go(); }, {once: true});
     },
     restore() { this.want = false; for (const k in ORIG) IMG[k] = ORIG[k]; on = false; }

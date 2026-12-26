@@ -1,7 +1,7 @@
 // juice.js - Brotato-style game feel: squash and stretch, bouncy walking, popping numbers (v0.9.14)
 (() => {
   let pm = 0;
-  const sq = (x, y, sx, sy, rot, fn) => { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(-x, -y); const r = fn(); ctx.restore(); return r; };
+  const sq = (x, y, sx, sy, rot, fn) => { const c = Math.cos(rot || 0), s = Math.sin(rot || 0), a = c * sx, b = s * sx, d = -s * sy, e = c * sy; ctx.save(); ctx.transform(a, b, d, e, x - a * x - d * y, y - b * x - e * y); const r = fn(); ctx.restore(); return r; };
   const _dp = drawPlayer;
   drawPlayer = function () {
     const mv = moveVec(), mvg = (mv[0] || mv[1]) ? 1 : 0; pm += (mvg - pm) * .2;

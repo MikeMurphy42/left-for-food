@@ -41,7 +41,7 @@
   const _sfx = sfx;
   const SLOTS = {}; CATS.forEach(c => SLOTS[c.id] = c);
   const spSlot = (k, w) => SLOTS['sp.' + k + '.' + w] || (SLOTS['sp.' + k + '.' + w] = {id: 'sp.' + k + '.' + w, def: 'synth', vol: .75, sp: k, w});
-  const thr = (kind) => { if (!actx) return false; const now = actx.currentTime; window.__sl = window.__sl || {}; if (window.__sl[kind] && now - window.__sl[kind] < .035) return true; window.__sl[kind] = now; return false; };
+  const thr = (kind) => { if (!actx) return false; const now = actx.currentTime; window.__sl = window.__sl || {}; if (window.__sl[kind] && now - window.__sl[kind] < .07) return true; window.__sl[kind] = now; return false; };
   function tryPlay(slot, kind, vol) { const ch = choice(slot); if (ch === 'off') return 'stop'; if (ch !== 'synth' && FAM[ch]) { if (thr(kind)) return 'stop'; return play(ch, slot.vol * Math.min(1, vol + .15)) ? 'stop' : 'go'; } return 'go'; }
   sfx = function (kind, vol = 1) {
     if (kind === 'hit' && window.__hk) { if (tryPlay(spSlot(window.__hk, 'hit'), 'sphit', vol) === 'stop') return; }
@@ -80,18 +80,19 @@
   };
   // real song files (free CC0 music from OpenAssets): one looping element, crossfaded
   const FP = []; // {n, el, v, want}
+  let songWait = 0; addEventListener('pointerdown', () => { songWait = 0; }, {passive: true});
   function fileSong(want, dt) {
     const mv = (({off: 0, low: .3, on: .55})[save.set.music] ?? .55) * (save.set.mv == null ? 1 : save.set.mv) * .75;
-    if (want && !FP.some(p => p.n === want)) {
+    if (want && mv > 0 && performance.now() > songWait && !FP.some(p => p.n === want)) {
       const el = new Audio(('https://mikemurphy42.github.io/left-for-food/snd/music/' && !/^(m_gathering-storm|m_glowing-wetlands|m_quiet-strain-dread|m_black-glass-city-night|m_dusk-caravan|m_urgent-marimba-beat|m_desert-battle-tension|m_naval-duel-drums|m_heavy-storm-cello|m_red-canyon-dusk|m_arena-fight-theme-one|m_fortress-fight-theme|m_castle-duel-battle|m_arena-boss-battle)$/.test(want) ? 'https://mikemurphy42.github.io/left-for-food/snd/music/' : 'snd/music/') + want + '.mp3'); el.loop = true; el.volume = 0; el.preload = 'auto';
       const p = {n: want, el, v: 0, ok: false}; FP.push(p);
-      const pr = el.play(); if (pr && pr.then) pr.then(() => { p.ok = true; }).catch(() => { const i = FP.indexOf(p); if (i >= 0) FP.splice(i, 1); });
+      const pr = el.play(); if (pr && pr.then) pr.then(() => { p.ok = true; }).catch(() => { const i = FP.indexOf(p); if (i >= 0) FP.splice(i, 1); try { el.removeAttribute('src'); el.load(); } catch (e) {} songWait = performance.now() + 2500; });   // could not start: wait before trying again (it used to reload the song every frame)
     }
     for (let i = FP.length - 1; i >= 0; i--) {
       const p = FP[i], tgt = (p.n === want) ? mv : 0;
       p.v += Math.max(-1, Math.min(1, tgt - p.v)) * Math.min(1, dt * 1.2) + (tgt > p.v ? .002 : -.002) * 0;
       if (Math.abs(tgt - p.v) < .004) p.v = tgt;
-      try { p.el.volume = Math.max(0, Math.min(1, p.v)); } catch (e) {}
+      const nv = Math.round(Math.max(0, Math.min(1, p.v)) * 100) / 100; if (nv !== p.set) { p.set = nv; try { p.el.volume = nv; } catch (e) {} }
       if (p.n !== want && p.v <= .01) { try { p.el.pause(); } catch (e) {} FP.splice(i, 1); }
     }
   }

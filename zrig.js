@@ -81,10 +81,10 @@ const LFFZ = (() => {
     ctx.restore();
   }
   // main entry: feet at (x,y)
-  function draw(ctx, x, y, ch, view, flip, S, anim, t, atkA, o2) {
+  function drawLive(ctx, x, y, ch, view, flip, S, anim, t, atkA, o2) {
     if (!loaded) return false; const imgs = IM[ch][view], g = GR[ch][view]; if (!g) return false;
     const sc = TH[ch] / (GR[ch].f.bot - GR[ch].f.top) * S; o2 = o2 || {};
-    const P = o2.fall != null ? deadPose(view, o2.fall) : poseOf(view, anim, t, atkA || 0);
+    const P = o2.pose ? o2.pose : o2.fall != null ? deadPose(view, o2.fall) : poseOf(view, anim, t, atkA || 0);
     if (o2.hit) { P.lean -= 12 * o2.hit; P.headR -= 8 * o2.hit; }
     ctx.save(); ctx.translate(x, y);
     if (o2.fall != null) { const e = 1 - Math.pow(1 - Math.min(1, o2.fall), 3); ctx.rotate(e * 88 * D * (o2.dir || 1) * flip * (view === 's' ? 1 : -1)); }
@@ -92,6 +92,32 @@ const LFFZ = (() => {
     if (o2.bright) ctx.filter = 'brightness(2.4)';
     const o = {sc, lost: o2.lost, stain: o2.stain, stImg: STIMG};
     drawNode(ctx, TREES[view], imgs, P, o, 0, -g.bot * sc);
+    ctx.restore(); return true;
+  }
+  // SPEED: a zombie is ~13 pictures plus stains. Each pose is painted once onto a small canvas and reused, so a zombie on screen costs one draw.
+  const BAKE = new Map(); let bakeS = 0, bakeN = 0, bakeT = 0; const FR = 8; const STAINS = [['torso', -.1, -.12, .5, 'r1'], ['head', .1, .05, .42, 'r2'], ['torso', .16, .14, .46, 'r3'], ['hips', -.08, 0, .5, 'r1'], ['torso', -.16, .2, .4, 'r2'], ['head', -.14, -.1, .36, 'r3']].map(a => ({p: a[0], ox: a[1], oy: a[2], s: a[3], k: a[4]}));
+  function baked(ch, view, kind, i, lost, lv) {
+    const want = Math.max(.8, Math.min(1.3, Math.max(.5, Math.min(1.05, Math.min(innerWidth, innerHeight) / 700)) * Math.min(window.devicePixelRatio || 1, 2))); if (Math.abs(want - bakeS) > .15) { BAKE.clear(); bakeS = want; } const ds = bakeS;
+    const key = ch + view + kind + i + '|' + lost + '|' + lv; let c = BAKE.get(key); if (c) { BAKE.delete(key); BAKE.set(key, c); return c; }
+    const now = performance.now(); if (now - bakeT > 12) { bakeT = now; bakeN = 0; } if (++bakeN > 1) return lost || lv ? baked(ch, view, kind, i, '', 0) : null;   // only 2 new ones per frame; until then show the clean one, or draw it the long way
+    const H = TH[ch], w = H * 1.7, h = H * 1.42; c = document.createElement('canvas'); c.width = Math.ceil(w * ds); c.height = Math.ceil(h * ds); c.bw = w; c.bh = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.scale(ds, ds);
+    const L = {}; if (lost) for (const q of lost.split(',')) L[q] = 1; const o = {lost: L, stain: lv ? STAINS.slice(0, 4) : null};
+    if (kind !== 'd') { g.fillStyle = 'rgba(0,0,0,.38)'; g.beginPath(); g.ellipse(w / 2, h * .86 - 2, H * .2, H * .075, 0, 0, 6.283); g.fill(); }
+    if (kind === 'd') { o.pose = deadPose(view, i / 4); drawLive(g, w / 2, h * .86, ch, view, 1, 1, 'idle', 0, 0, o); }
+    else if (kind === 'a') drawLive(g, w / 2, h * .86, ch, view, 1, 1, 'walk', .25, i / 4, o);
+    else drawLive(g, w / 2, h * .86, ch, view, 1, 1, kind === 'i' ? 'idle' : 'walk', i / FR, 0, o);
+    c._fix = 1; BAKE.set(key, c); if (BAKE.size > 500) { const k0 = BAKE.keys().next().value, o0 = BAKE.get(k0); if (o0._b) o0._b.close(); BAKE.delete(k0); } return c;
+  }
+  function draw(ctx, x, y, ch, view, flip, S, anim, t, atkA, o2) {
+    if (!loaded || !GR[ch][view]) return false; o2 = o2 || {};
+    const fall = o2.fall != null, lost = o2.lost ? Object.keys(o2.lost).filter(k => o2.lost[k]).sort().join(',') : '', lv = o2.stain && o2.stain.length ? 1 : 0;
+    const c = fall ? baked(ch, view, 'd', Math.round(Math.min(1, o2.fall) * 4), lost, lv) : atkA > 0 ? baked(ch, view, 'a', Math.max(1, Math.min(3, Math.round(atkA * 4))), lost, lv) : anim === 'idle' ? baked(ch, view, 'i', 0, lost, lv) : baked(ch, view, 'w', Math.floor((((t % 1) + 1) % 1) * FR) % FR, lost, lv);
+    if (!c) return drawLive(ctx, x, y, ch, view, flip, S, anim, t, atkA, o2);
+    const sx = (view === 's' ? flip : 1) * S; let rt = o2.hit ? -7 * o2.hit * D * (sx < 0 ? -1 : 1) : 0;
+    if (fall) { const e = 1 - Math.pow(1 - Math.min(1, o2.fall), 3); rt += e * 88 * D * (o2.dir || 1) * flip * (view === 's' ? 1 : -1); }
+    const cs = Math.cos(rt), sn = Math.sin(rt); ctx.save(); ctx.transform(cs * sx, sn * sx, -sn * S, cs * S, x, y);
+    ctx.drawImage(c, -c.bw / 2, -c.bh * .86, c.bw, c.bh);
+    if (o2.bright) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .7; ctx.drawImage(c, -c.bw / 2, -c.bh * .86, c.bw, c.bh); }
     ctx.restore(); return true;
   }
   const STIMG = {};

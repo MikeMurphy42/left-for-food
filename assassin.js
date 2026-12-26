@@ -14,7 +14,7 @@
     const b = BLADES[i % 6], h = HANDLES[i % 6], key = b + '_' + h; if (kc[key]) return kc[key];
     const bi = A['blade_' + b], hi = A['handle_' + h], ov = 16, H = bi.height + hi.height - ov, W = Math.max(bi.width, hi.width);
     const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-    g.drawImage(bi, (W - bi.width) / 2, 0); g.drawImage(hi, (W - hi.width) / 2, bi.height - ov); return kc[key] = c;
+    g.drawImage(bi, (W - bi.width) / 2, 0); g.drawImage(hi, (W - hi.width) / 2, bi.height - ov); c._fix = 1; return kc[key] = c;
   }
   // ---- state
   const K = {orb: 0, cd: .4, n: 0, list: [], sl: [], atkN: 0, sweepDir: 1};

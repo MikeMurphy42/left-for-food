@@ -60,7 +60,7 @@
     toast('WAVE ' + G.wave); sfx('alarm', .6); shake(.25); if (typeof spawnAcc !== 'undefined') spawnAcc = 0;
   };
   function endWave() {
-    G.waveEnding = true; G.endT = 0; const bonus = 10 + 4 * G.wave; G.gold += bonus; textFx(P.x, P.y - 110, '+' + bonus + ' gold', '#ffd24a', 20); toast('WAVE ' + G.wave + ' CLEARED!'); sfx('level', 1); shake(.5);
+    G.waveEnding = true; G.endT = 0; const bonus = 10 + 4 * G.wave; G.gold += bonus; textFx(P.x, P.y - 110, '+' + bonus + ' gold', '#ffd24a', 20); sfx('level', 1); shake(.5);
     fx({k: 'ring', x: P.x, y: P.y, r0: 20, r1: 520, d: .7, col: 'rgba(255,230,140,.9)'});
   }
 
@@ -79,8 +79,8 @@
   const _toMenu = toMenu; toMenu = function () { G.wave = 0; shop.style.display = 'none'; _toMenu(); };
   setInterval(() => {
     const on = G.wave > 0 && (G.state === 'play' || G.state === 'level' || G.state === 'pause');
-    tag.style.display = on ? 'block' : 'none'; if (!on) return;
-    const left = Math.max(0, Math.ceil(G.waveDur - G.waveT)); tag.className = left <= 5 && !G.waveEnding ? 'low' : '';
-    tag.innerHTML = '<small>WAVE ' + G.wave + '</small><b>' + (G.waveEnding ? 'CLEAR!' : left) + '</b>';
+    const sd = on ? 'block' : 'none'; if (tag.style.display !== sd) tag.style.display = sd; if (!on) return;
+    const left = Math.max(0, Math.ceil(G.waveDur - G.waveT)); const cn = left <= 5 && !G.waveEnding ? 'low' : ''; if (tag.className !== cn) tag.className = cn;
+    const tx = '<small>WAVE ' + G.wave + '</small><b>' + (G.waveEnding ? 'CLEAR!' : left) + '</b>'; if (tag.tx !== tx) { tag.tx = tx; tag.innerHTML = tx; }
   }, 150);
 })();

@@ -108,3 +108,11 @@
 - Hero has real cast poses (when Main Magic fires) and dash poses.
 - Each story stop has its own ground texture (steel yard gravel, depot concrete, hospital tile, overpass asphalt, mall tile, lab metal).
 - Level-up cards get rarity frames: gray, green, blue, purple, gold.
+
+## v0.9.43
+- Fixed: a second, bigger hero no longer appears over the player when attacking or dashing.
+- Much smoother: ground and blood are painted once, zombies are drawn as one picture, and a song that fails to load is no longer reloaded every frame.
+- Pause works anywhere in a run (also on level-up cards and in the wave shop), with RESUME, SETTINGS and LEAVE. Leaving keeps the gold you earned.
+- The phone Back button closes the open screen or pauses the run.
+- AGAIN after dying in a story stop replays that stop.
+- Upright: the wave shop fits the screen, and the clock no longer covers the wave timer.

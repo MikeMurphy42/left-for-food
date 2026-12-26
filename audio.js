@@ -181,7 +181,7 @@ let lastSfx = {}, alarmFlip = false, revSend = null;
 function sfx(kind, vol = 1) {
   if (!actx) return;
   const now = actx.currentTime;
-  if (lastSfx[kind] && now - lastSfx[kind] < .035) return;
+  if (lastSfx[kind] && now - lastSfx[kind] < .07) return;
   lastSfx[kind] = now;
   const g = actx.createGain(); g.connect(masterGain); if (revSend) g.connect(revSend);
   const rv = (kind === 'ping' || kind === 'hit' || kind === 'kill' || kind === 'zap' || kind === 'shot' || kind === 'rifle' || kind === 'shotgun' || kind === 'sniper' || kind === 'plasma') ? .92 + Math.random() * .16 : 1;
